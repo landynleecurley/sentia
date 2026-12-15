@@ -193,9 +193,34 @@ function mulberry32(seed: number) {
   };
 }
 
-// "Today" for the demo is the build date, injected by next.config.ts so the
-// server and the browser agree (no argless new Date() during render).
-const TODAY_MS = Date.parse(`${process.env.DEMO_TODAY ?? '2026-01-01'}T00:00:00Z`);
+// The demo's "now" is the moment it was built (DEMO_NOW, injected by
+// next.config.ts so server and browser agree). Dates are shown as Pacific Time
+// wall-clock (the demo brand is based in San Diego), so no timestamp is ever
+// later than the build and every visitor sees the same values.
+const DEMO_NOW = Number(process.env.DEMO_NOW ?? Date.UTC(2026, 0, 1, 20));
+function pacificWallClock(ms: number): { dayMs: number; minutes: number } {
+  const parts = Object.fromEntries(
+    new Intl.DateTimeFormat('en-US', {
+      timeZone: 'America/Los_Angeles',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      hourCycle: 'h23',
+    })
+      .formatToParts(new Date(ms))
+      .map((p) => [p.type, p.value]),
+  );
+  return {
+    dayMs: Date.UTC(Number(parts.year), Number(parts.month) - 1, Number(parts.day)),
+    minutes: Number(parts.hour) * 60 + Number(parts.minute),
+  };
+}
+const NOW_PT = pacificWallClock(DEMO_NOW);
+const TODAY_MS = NOW_PT.dayMs; // today's Pacific calendar date, as UTC midnight
+const NOW_MINUTES = NOW_PT.minutes; // minutes past midnight, Pacific
+export const TIME_ZONE_LABEL = 'PT';
 const DAY_MS = 86_400_000;
 
 // Expected sentiment mix by day. A checkout incident peaks ~6 weeks ago and is
@@ -507,6 +532,14 @@ export function guestCountry(r: Response): string {
   return GUEST_COUNTRIES[idn(r) % GUEST_COUNTRIES.length];
 }
 
+// Annual revenue for an account, stable per customer name (FNV-1a hash), so the
+// same customer shows the same ARR on every page.
+export function accountArr(name: string): number {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < name.length; i++) h = Math.imul(h ^ name.charCodeAt(i), 0x01000193);
+  return 5000 + Math.round(((h >>> 0) % 75000) / 500) * 500;
+}
+
 export function guestEmail(r: Response): string {
   const [first, last] = r.customer.toLowerCase().split(' ');
   return `${first}.${last ?? 'guest'}@example.com`;
@@ -525,7 +558,7 @@ export function nights(r: Response): number {
   return 1 + ((idn(r) * 7) % 7);
 }
 
-// Absolute dates count back from the demo's build date (TODAY_MS above).
+// Absolute dates count back from the build date (TODAY_MS above).
 const BASE_DATE_MS = TODAY_MS;
 const pad = (n: number) => (n < 10 ? `0${n}` : `${n}`);
 function fmt(ms: number): { date: string; time: string; dateTime: string } {
@@ -537,9 +570,14 @@ function fmt(ms: number): { date: string; time: string; dateTime: string } {
   const time = `${h}:${pad(d.getUTCMinutes())} ${ap}`;
   return { date, time, dateTime: `${date}, ${time}` };
 }
-// Time of day a response arrived, in minutes after midnight (7am–10pm).
+// Time of day a response arrived, in minutes after midnight Pacific: 7am–10pm
+// on past days; today, only times before the build so nothing is in the future.
 export function minutesOfDay(r: Response): number {
-  return 420 + ((idn(r) * 137 + 271) % 900);
+  const frac = ((idn(r) * 137 + 271) % 900) / 900;
+  if (r.daysAgo > 0) return Math.floor(420 + frac * 900);
+  const end = Math.max(1, NOW_MINUTES - 5);
+  const start = Math.min(420, Math.floor(end / 2));
+  return Math.floor(start + frac * (end - start));
 }
 function stampMs(r: Response): number {
   return BASE_DATE_MS - r.daysAgo * 86_400_000 + minutesOfDay(r) * 60_000;

@@ -29,12 +29,15 @@ const INTEGRATIONS: Integration[] = [
   { name: 'Shopify', cat: 'Commerce', color: '#7AB55C', Icon: SiShopify },
 ];
 
-const WEBHOOKS = [
-  { url: 'https://hooks.solestripe.com/sentia/responses', events: 'response.created', status: 'Active' },
-  { url: 'https://ops.solestripe.com/alerts/detractors', events: 'case.opened · case.resolved', status: 'Active' },
+type Webhook = { url: string; events: string; status: 'Active' | 'Pending test'; last: string };
+
+const WEBHOOKS: Webhook[] = [
+  { url: 'https://hooks.solestripe.com/sentia/responses', events: 'response.created', status: 'Active', last: '200 OK · 4 min ago · 99.8% delivered (7d)' },
+  { url: 'https://ops.solestripe.com/alerts/detractors', events: 'case.opened · case.resolved', status: 'Active', last: '200 OK · 1 h ago · 100% delivered (7d)' },
 ];
 
-const API_KEY = 'sk_demo_7f3a9c21b8e4d05a6c1f9284';
+// Demo keys: rotating cycles through these so the change is visible.
+const API_KEYS = ['sk_demo_7f3a9c21b8e4d05a6c1f9284', 'sk_demo_c41e88a03d7b2f9e61a5d0b7', 'sk_demo_2b9f6e1c08da4473be95c3f1'];
 
 function Logo({ i }: { i: Integration }) {
   return (
@@ -56,6 +59,31 @@ export function IntegrationsPanel() {
   );
   const [revealed, setRevealed] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [keyIndex, setKeyIndex] = useState(0);
+  const [confirmRotate, setConfirmRotate] = useState(false);
+  const [hooks, setHooks] = useState<Webhook[]>(WEBHOOKS);
+  const [adding, setAdding] = useState(false);
+  const [newUrl, setNewUrl] = useState('');
+  const API_KEY = API_KEYS[keyIndex % API_KEYS.length];
+
+  const rotate = () => {
+    if (!confirmRotate) {
+      setConfirmRotate(true);
+      return;
+    }
+    setKeyIndex((i) => i + 1);
+    setConfirmRotate(false);
+    setRevealed(true);
+  };
+
+  const addHook = (e: React.FormEvent) => {
+    e.preventDefault();
+    const url = newUrl.trim();
+    if (!/^https:\/\/\S+\.\S+/.test(url)) return;
+    setHooks((h) => [...h, { url, events: 'response.created', status: 'Pending test', last: 'No deliveries yet' }]);
+    setNewUrl('');
+    setAdding(false);
+  };
 
   const toggle = (name: string) =>
     setConnected((s) => {
@@ -85,7 +113,8 @@ export function IntegrationsPanel() {
           <div>
             <h2 className="font-semibold">Integrations</h2>
             <p className="text-sm text-muted">
-              Push insights to where your teams already work. {connected.size} connected.
+              Push insights to where your teams already work. {connected.size} connected. Demo toggles only:
+              nothing here connects to a real service.
             </p>
           </div>
         </div>
@@ -146,13 +175,25 @@ export function IntegrationsPanel() {
                 {copied ? <Check className="h-4 w-4 text-pos-ink" /> : <Copy className="h-4 w-4" />}
               </button>
             </div>
-            <div className="mt-3 flex items-center justify-between text-xs text-muted">
+            <div className="mt-3 flex items-center justify-between gap-3 text-xs text-muted">
               <span>
-                Base URL <code className="font-mono">api.sentia.io/v1</code>
+                Base URL <code className="font-mono">api.sentia.io/v1</code> · Last rotated{' '}
+                {keyIndex === 0 ? '41 days ago' : 'just now'}
               </span>
-              <button className="inline-flex items-center gap-1 font-medium text-brand hover:underline">
-                <RotateCcw className="h-3.5 w-3.5" /> Rotate
-              </button>
+              <span className="flex shrink-0 items-center gap-2">
+                {confirmRotate && (
+                  <button type="button" onClick={() => setConfirmRotate(false)} className="font-medium hover:underline">
+                    Cancel
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={rotate}
+                  className={`inline-flex items-center gap-1 font-medium hover:underline ${confirmRotate ? 'text-neg-ink' : 'text-brand'}`}
+                >
+                  <RotateCcw className="h-3.5 w-3.5" /> {confirmRotate ? 'Confirm: old key stops working' : 'Rotate'}
+                </button>
+              </span>
             </div>
           </div>
         </Card>
@@ -161,20 +202,47 @@ export function IntegrationsPanel() {
         <Card className="p-5 sm:p-6">
           <div className="flex items-center justify-between">
             <h2 className="font-semibold">Webhooks</h2>
-            <button className="inline-flex items-center gap-1 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition hover:border-brand hover:text-brand">
+            <button
+              type="button"
+              onClick={() => setAdding((a) => !a)}
+              aria-expanded={adding}
+              className="inline-flex items-center gap-1 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition hover:border-brand hover:text-brand"
+            >
               <Plus className="h-3.5 w-3.5" /> Add endpoint
             </button>
           </div>
+          <p className="mt-1 text-xs text-muted">Payloads are signed with HMAC-SHA256 (secret whsec_••••3f1a).</p>
+          {adding && (
+            <form onSubmit={addHook} className="mt-3 flex gap-2">
+              <input
+                value={newUrl}
+                onChange={(e) => setNewUrl(e.target.value)}
+                placeholder="https://example.com/webhook"
+                aria-label="Endpoint URL"
+                type="url"
+                required
+                className="min-w-0 flex-1 rounded-lg border bg-background px-3 py-1.5 text-sm outline-none focus:border-brand"
+              />
+              <button type="submit" className="rounded-lg bg-brand px-3 py-1.5 text-xs font-semibold text-white">
+                Add
+              </button>
+            </form>
+          )}
           <div className="mt-4 space-y-2.5">
-            {WEBHOOKS.map((w) => (
+            {hooks.map((w) => (
               <div key={w.url} className="rounded-xl border p-3">
                 <div className="flex items-center justify-between gap-2">
                   <code className="truncate font-mono text-xs">{w.url}</code>
-                  <span className="inline-flex shrink-0 items-center gap-1 rounded-md bg-pos/10 px-1.5 py-0.5 text-[11px] font-semibold text-pos-ink">
-                    <span className="h-1.5 w-1.5 rounded-full bg-pos" /> {w.status}
+                  <span
+                    className={`inline-flex shrink-0 items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] font-semibold ${
+                      w.status === 'Active' ? 'bg-pos/10 text-pos-ink' : 'bg-neu/10 text-neu-ink'
+                    }`}
+                  >
+                    <span className={`h-1.5 w-1.5 rounded-full ${w.status === 'Active' ? 'bg-pos' : 'bg-neu'}`} /> {w.status}
                   </span>
                 </div>
                 <p className="mt-1 text-xs text-muted">{w.events}</p>
+                <p className="mt-0.5 text-xs text-muted">Last delivery: {w.last}</p>
               </div>
             ))}
           </div>

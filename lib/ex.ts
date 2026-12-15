@@ -18,6 +18,7 @@ export const DRIVERS = ['Recognition', 'Workload', 'Career growth', 'Manager sup
 
 export type DeptStat = {
   name: string;
+  attention: string | null; // why this team needs attention, if it does
   headcount: number;
   enps: number; // -100..100
   engagement: number; // %
@@ -31,9 +32,9 @@ const EMP_VERBATIMS: { t: string; s: Sentiment }[] = [
   { t: 'My manager genuinely has my back — best team I’ve worked on.', s: 'positive' },
   { t: 'There’s real room to grow here, and I feel it.', s: 'positive' },
   { t: 'I feel recognized for the work I put in.', s: 'positive' },
-  { t: 'Decent place to work, though the tools could be better.', s: 'neutral' },
+  { t: 'Pay is about what I expected for the role.', s: 'neutral' },
   { t: 'It’s fine — nothing amazing, nothing terrible.', s: 'neutral' },
-  { t: 'Scheduling is unpredictable, which makes planning hard.', s: 'neutral' },
+  { t: 'Scheduling is unpredictable, which makes planning hard.', s: 'negative' },
   { t: 'We’re constantly short-staffed and people are burning out.', s: 'negative' },
   { t: 'No recognition, and the scheduling is chaotic.', s: 'negative' },
   { t: 'Career growth here is basically nonexistent right now.', s: 'negative' },
@@ -51,7 +52,18 @@ export function buildEX(deptNames: string[] = DEPARTMENTS) {
     engagement: int(58, 90),
     participation: int(62, 95),
     trend: int(-9, 10),
+    attention: null as string | null,
   }));
+  // A team needs attention when eNPS is negative, engagement is low, or eNPS is
+  // falling sharply against last quarter.
+  for (const d of departments) {
+    const reasons = [
+      d.enps < 0 && 'negative eNPS',
+      d.engagement < 65 && 'low engagement',
+      d.trend <= -5 && 'eNPS falling',
+    ].filter(Boolean);
+    d.attention = reasons.length ? reasons.join(', ') : null;
+  }
 
   const total = departments.reduce((s, d) => s + d.headcount, 0);
   const wavg = (pick: (d: DeptStat) => number) =>
@@ -78,7 +90,7 @@ export function buildEX(deptNames: string[] = DEPARTMENTS) {
     enps: wavg((d) => d.enps),
     engagement: wavg((d) => d.engagement),
     participation: wavg((d) => d.participation),
-    atRiskDepts: departments.filter((d) => d.enps < 0 || d.engagement < 65).length,
+    atRiskDepts: departments.filter((d) => d.attention).length,
   };
 }
 

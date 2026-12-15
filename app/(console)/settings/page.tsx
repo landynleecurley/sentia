@@ -41,6 +41,7 @@ export default function SettingsPage() {
   const voice = draft ?? stored;
   const [alerts, setAlerts] = useState({ detractor: true, digest: true, cases: false });
   const [saved, setSaved] = useState(false);
+  const [confirmReset, setConfirmReset] = useState(false);
 
 
   const set = <K extends keyof BrandVoice>(key: K, value: BrandVoice[K]) =>
@@ -54,7 +55,14 @@ export default function SettingsPage() {
     setSaved(true);
     window.setTimeout(() => setSaved(false), 2200);
   };
+  // Reset asks once: the first click arms it, the second wipes the saved voice.
   const reset = () => {
+    if (!confirmReset) {
+      setConfirmReset(true);
+      window.setTimeout(() => setConfirmReset(false), 4000);
+      return;
+    }
+    setConfirmReset(false);
     resetVoice();
     setDraft(null);
   };
@@ -66,8 +74,14 @@ export default function SettingsPage() {
         subtitle="Configure how Sentia works for SoleStripe."
         actions={
           <>
-            <button onClick={reset} className="rounded-lg border px-3 py-2 text-sm font-medium text-muted transition hover:bg-black/[0.03]">
-              Reset to default
+            <button
+              type="button"
+              onClick={reset}
+              className={`rounded-lg border px-3 py-2 text-sm font-medium transition ${
+                confirmReset ? 'border-neg/40 bg-neg/10 text-neg-ink' : 'text-muted hover:bg-black/[0.03]'
+              }`}
+            >
+              {confirmReset ? 'Click again to reset' : 'Reset to default'}
             </button>
             <button
               onClick={save}

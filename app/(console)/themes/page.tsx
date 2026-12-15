@@ -58,7 +58,7 @@ function ThemesView({ initial }: { initial: string }) {
     <div>
       <PageHead
         title="Text Analytics"
-        subtitle="The themes driving your scores, mined from every open-text response."
+        subtitle={`The themes driving your scores, mined from every open-text response. All 90 days · ${RESPONSES.length.toLocaleString()} responses.`}
         actions={
           <div className="flex rounded-lg border bg-card p-0.5">
             {(['volume', 'attention'] as const).map((s) => (

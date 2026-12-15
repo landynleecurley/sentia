@@ -16,7 +16,10 @@ import {
   type Response,
 } from '@/lib/data';
 
-export const metadata: Metadata = { title: 'Programs' };
+export const metadata: Metadata = {
+  title: 'Programs',
+  description: 'Survey and always-on listening programs with scores, trends and response rates.',
+};
 
 const STATUS: Record<number, { label: string; cls: string }> = {
   0: { label: 'Active', cls: 'bg-pos/10 text-pos' },
@@ -62,7 +65,7 @@ export default function ProgramsPage() {
     <div>
       <PageHead
         title="Programs"
-        subtitle="Your survey and always-on listening programs."
+        subtitle="Your survey and always-on listening programs, over the last 90 days. A paused program keeps the responses it collected before pausing."
         actions={
           <Link
             href="/programs/new"

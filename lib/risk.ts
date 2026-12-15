@@ -1,49 +1,51 @@
-// Deterministic "predictive" churn-risk scoring over the seeded RESPONSES. The
-// score is a transparent, reproducible function of sentiment, score, recency and
-// theme severity — a stand-in for a real ML model, but every number is stable.
+// Deterministic "predictive" churn-risk scoring over the seeded RESPONSES. A
+// transparent stand-in for a real model: each customer's score combines every
+// signal they've sent, so it spreads across the range and ranks accounts.
+//
+//   pain   = Σ recency-weighted severity of negative / lukewarm responses
+//   relief = Σ recency-weighted positive responses (a recovered customer)
+//   risk   = logistic(saturating pain − relief), 1–99
+//
+// Tiers are by rank (Critical ≈ top 12%), and "revenue at risk" is
+// probability-weighted: ARR × risk. Drivers split that same figure by theme.
 
-import { RESPONSES, overallScore, type Response, type Channel, type Sentiment } from './data';
+import {
+  RESPONSES,
+  accountArr,
+  overallScore,
+  type Response,
+  type Channel,
+  type Sentiment,
+} from './data';
 
 export type RiskTier = 'Critical' | 'High' | 'Medium';
+export type Momentum = 'rising' | 'easing' | 'steady';
 
 export type AtRiskAccount = {
-  id: string;
+  id: string; // the account's strongest risk signal (a response id)
   customer: string;
   segment: string;
   channel: Channel;
   sentiment: Sentiment;
-  score: number; // overall 0–10
+  score: number; // overall 0–10 of the strongest signal
   theme: string; // top risk driver
-  risk: number; // 0–100
+  risk: number; // 1–99
   tier: RiskTier;
-  trend: 'up' | 'down' | 'flat';
-  arr: number; // annual revenue at risk ($)
-  daysAgo: number;
+  trend: Momentum;
+  arr: number; // annual revenue ($)
+  expected: number; // probability-weighted revenue at risk: arr × risk
+  daysAgo: number; // most recent signal
   action: string;
+  themeWeights: Record<string, number>; // share of this account's risk per theme (sums to 1)
 };
 
-const idn = (r: Response) => Number(r.id.slice(1));
 const HIGH_RISK_THEMES = new Set(['Communication', 'Value for money', 'Product quality', 'Returns process']);
+const HALF_LIFE_DAYS = 21;
+const decay = (daysAgo: number) => Math.pow(0.5, daysAgo / HALF_LIFE_DAYS);
 
-function riskScore(r: Response): number {
-  let s = r.sentiment === 'negative' ? 60 : 35;
-  s += (10 - overallScore(r)) * 3; // lower experience → higher risk
-  s += r.daysAgo <= 14 ? 12 : r.daysAgo <= 30 ? 6 : 0; // recent pain weighs more
-  if (HIGH_RISK_THEMES.has(r.themes[0])) s += 8;
-  return Math.max(20, Math.min(98, Math.round(s)));
-}
-export function tierOf(risk: number): RiskTier {
-  return risk >= 75 ? 'Critical' : risk >= 60 ? 'High' : 'Medium';
-}
-function arrOf(r: Response): number {
-  return 5000 + Math.round(((idn(r) * 777) % 75000) / 500) * 500;
-}
-// Modelled risk momentum. There is no per-account history in the mock, so this
-// is derived from recency + sentiment (recent pain builds risk; older/neutral
-// signals ease) rather than a measured trajectory — labelled as such in the UI.
-function trendOf(r: Response): 'up' | 'down' | 'flat' {
-  if (r.sentiment === 'negative') return r.daysAgo <= 21 ? 'up' : 'flat';
-  return r.daysAgo <= 21 ? 'flat' : 'down';
+const isPain = (r: Response) => r.sentiment === 'negative' || (r.sentiment === 'neutral' && overallScore(r) <= 7);
+function severity(r: Response): number {
+  return (10 - overallScore(r)) / 10 + (HIGH_RISK_THEMES.has(r.themes[0]) ? 0.15 : 0);
 }
 
 const ACTION: Record<string, string> = {
@@ -59,37 +61,98 @@ const ACTION: Record<string, string> = {
   'Ease of use': 'Book a guided onboarding session',
 };
 
-function toAccount(r: Response): AtRiskAccount {
-  const risk = riskScore(r);
+function scoreAccount(customer: string, rs: Response[]): AtRiskAccount | null {
+  const pains = rs.filter(isPain);
+  if (!pains.length) return null;
+
+  let pain = 0;
+  let relief = 0;
+  let recent = 0; // pain in the last 3 weeks
+  let earlier = 0; // pain 3–9 weeks ago
+  const byTheme: Record<string, number> = {};
+  for (const r of rs) {
+    const w = decay(r.daysAgo);
+    if (isPain(r)) {
+      const p = w * severity(r);
+      pain += p;
+      if (r.daysAgo < 21) recent += severity(r);
+      else if (r.daysAgo < 63) earlier += severity(r);
+      // Split this signal's weight across the themes it mentions.
+      for (const t of r.themes) byTheme[t] = (byTheme[t] ?? 0) + p / r.themes.length;
+    } else if (r.sentiment === 'positive') {
+      relief += w * 0.45;
+    }
+  }
+
+  // Saturating pain (repeat complaints add less each time) keeps the top of the
+  // range from piling up, so the highest-risk accounts stay distinguishable.
+  const x = 3.4 * (1 - Math.exp(-pain / 1.4)) - 1.2 * relief - 1.1;
+  const risk = Math.max(1, Math.min(99, Math.round(100 / (1 + Math.exp(-1.9 * x)))));
+
+  // The strongest single signal explains the account and picks the play.
+  const top = [...pains].sort((a, b) => decay(b.daysAgo) * severity(b) - decay(a.daysAgo) * severity(a))[0];
+  const totalTheme = Object.values(byTheme).reduce((a, b) => a + b, 0) || 1;
+  const themeWeights = Object.fromEntries(Object.entries(byTheme).map(([t, v]) => [t, v / totalTheme]));
+  const arr = accountArr(customer);
+  const trend: Momentum =
+    recent > earlier * 1.25 + 0.1 ? 'rising' : recent < earlier * 0.6 ? 'easing' : 'steady';
+  const latestPain = Math.min(...pains.map((r) => r.daysAgo));
+
   return {
-    id: r.id,
-    customer: r.customer,
-    segment: r.segment,
-    channel: r.channel,
-    sentiment: r.sentiment,
-    score: overallScore(r),
-    theme: r.themes[0],
+    id: top.id,
+    customer,
+    segment: top.segment,
+    channel: top.channel,
+    sentiment: top.sentiment,
+    score: overallScore(top),
+    theme: top.themes[0],
     risk,
-    tier: tierOf(risk),
-    trend: trendOf(r),
-    arr: arrOf(r),
-    daysAgo: r.daysAgo,
-    action: ACTION[r.themes[0]] ?? 'Schedule a proactive check-in',
+    tier: 'Medium', // assigned by rank below
+    trend,
+    arr,
+    expected: Math.round((arr * risk) / 100 / 100) * 100,
+    daysAgo: latestPain,
+    action: ACTION[top.themes[0]] ?? 'Schedule a proactive check-in',
+    themeWeights,
   };
 }
 
+// Accounts below this risk aren't flagged at all.
+const FLAG_FLOOR = 25;
+
+let cache: AtRiskAccount[] | null = null;
 export function atRiskAccounts(): AtRiskAccount[] {
-  const candidates = RESPONSES.filter(
-    (r) => r.sentiment === 'negative' || (r.sentiment === 'neutral' && overallScore(r) <= 7),
-  );
-  // One account per customer — keep their highest-risk signal.
-  const byCustomer = new Map<string, AtRiskAccount>();
-  for (const r of candidates) {
-    const acc = toAccount(r);
-    const cur = byCustomer.get(r.customer);
-    if (!cur || acc.risk > cur.risk) byCustomer.set(r.customer, acc);
+  if (cache) return cache;
+  const byCustomer = new Map<string, Response[]>();
+  for (const r of RESPONSES) {
+    const list = byCustomer.get(r.customer);
+    if (list) list.push(r);
+    else byCustomer.set(r.customer, [r]);
   }
-  return [...byCustomer.values()].sort((a, b) => b.risk - a.risk || b.arr - a.arr);
+  const accounts = [...byCustomer.entries()]
+    .map(([name, rs]) => scoreAccount(name, rs))
+    .filter((a): a is AtRiskAccount => !!a && a.risk >= FLAG_FLOOR)
+    .sort((a, b) => b.risk - a.risk || b.arr - a.arr);
+  // Rank-based tiers so "Critical" stays a short, actionable list.
+  const n = accounts.length;
+  accounts.forEach((a, i) => {
+    a.tier = i < Math.ceil(n * 0.12) ? 'Critical' : i < Math.ceil(n * 0.4) ? 'High' : 'Medium';
+  });
+  cache = accounts;
+  return accounts;
+}
+
+export function revenueAtRisk(accounts: AtRiskAccount[] = atRiskAccounts()): number {
+  return accounts.reduce((s, a) => s + a.expected, 0);
+}
+
+// Probability-weighted revenue at risk, split by theme. Sums to revenueAtRisk().
+export function revenueAtRiskByTheme(accounts: AtRiskAccount[] = atRiskAccounts()): Map<string, number> {
+  const out = new Map<string, number>();
+  for (const a of accounts) {
+    for (const [t, w] of Object.entries(a.themeWeights)) out.set(t, (out.get(t) ?? 0) + a.expected * w);
+  }
+  return out;
 }
 
 export function riskDrivers(accounts: AtRiskAccount[]): { theme: string; count: number; avgRisk: number }[] {
@@ -105,7 +168,8 @@ export function riskDrivers(accounts: AtRiskAccount[]): { theme: string; count: 
     .sort((a, b) => b.count - a.count);
 }
 
-export function riskTrend(accounts: AtRiskAccount[], points = 8): { label: string; value: number }[] {
+// New at-risk signals per period across the 90-day window.
+export function riskTrend(accounts: AtRiskAccount[], points = 9): { label: string; value: number }[] {
   const span = Math.ceil(90 / points);
   const out: { label: string; value: number }[] = [];
   for (let p = points - 1; p >= 0; p--) {

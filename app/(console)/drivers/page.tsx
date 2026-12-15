@@ -4,8 +4,12 @@ import { ChartColumn, TrendingUp, TrendingDown, DollarSign } from '@/lib/icons';
 import { PageHead } from '@/components/console/PageHead';
 import { Card } from '@/components/console/ui';
 import { drivers } from '@/lib/drivers';
+import { revenueAtRisk } from '@/lib/risk';
 
-export const metadata: Metadata = { title: 'Drivers' };
+export const metadata: Metadata = {
+  title: 'Drivers',
+  description: 'Root-cause analysis: which themes move scores, and the revenue at risk behind each.',
+};
 
 const money = (n: number) => (n >= 1_000_000 ? `$${(n / 1_000_000).toFixed(2)}M` : `$${Math.round(n / 1000)}K`);
 
@@ -13,7 +17,10 @@ export default function DriversPage() {
   const ds = drivers();
   const worst = ds[0];
   const best = [...ds].sort((a, b) => b.impact - a.impact)[0];
-  const exposure = ds.reduce((s, d) => s + d.revenueExposure, 0);
+  // Only drivers that pull scores down count toward the headline.
+  const dragging = ds.filter((d) => d.impact < 0);
+  const exposure = dragging.reduce((s, d) => s + d.revenueExposure, 0);
+  const totalAtRisk = revenueAtRisk();
 
   const maxCount = Math.max(...ds.map((d) => d.count), 1);
   const maxImpact = Math.max(...ds.map((d) => Math.abs(d.impact)), 1);
@@ -34,7 +41,7 @@ export default function DriversPage() {
     <div>
       <PageHead
         title="Root-cause analysis"
-        subtitle="What’s actually moving your scores — and the revenue exposed behind each driver."
+        subtitle="What’s actually moving your scores, and the revenue at risk behind each driver. Based on all 90 days of responses."
       />
 
       {/* Summary */}
@@ -63,7 +70,12 @@ export default function DriversPage() {
           </span>
           <div>
             <p className="text-2xl font-semibold">{money(exposure)}</p>
-            <p className="text-xs text-muted">Revenue exposed to detractor drivers</p>
+            <p className="text-xs text-muted">
+              At risk from the {dragging.length} drivers that lower scores ·{' '}
+              <Link href="/at-risk" className="text-brand hover:underline">
+                of {money(totalAtRisk)} total
+              </Link>
+            </p>
           </div>
         </Card>
       </div>
@@ -148,7 +160,13 @@ export default function DriversPage() {
       {/* Ranked drivers */}
       <Card className="overflow-hidden">
         <div className="border-b p-4">
-          <h3 className="font-semibold">Drivers by score impact</h3>
+          <div>
+            <h3 className="font-semibold">Drivers by score impact</h3>
+            <p className="text-xs text-muted">
+              Revenue at risk splits each flagged account’s ARR × risk across the themes it complained about,
+              so the column adds up to the At-risk total. Drivers that lift scores can still carry some.
+            </p>
+          </div>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full min-w-[720px] text-sm">
@@ -158,7 +176,7 @@ export default function DriversPage() {
                 <th className="py-3 font-medium">Mentions</th>
                 <th className="py-3 font-medium">Net sentiment</th>
                 <th className="py-3 font-medium">Score impact</th>
-                <th className="py-3 pr-4 font-medium">Revenue exposed</th>
+                <th className="py-3 pr-4 font-medium" title="Share of at-risk revenue (ARR × risk) traced to complaints about this driver">Revenue at risk</th>
               </tr>
             </thead>
             <tbody>

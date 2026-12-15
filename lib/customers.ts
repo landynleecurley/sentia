@@ -4,6 +4,7 @@
 
 import {
   RESPONSES,
+  accountArr,
   overallScore,
   guestCountry,
   guestEmail,
@@ -56,7 +57,7 @@ export function customers(): CustomerProfile[] {
       scoreAvg: r1(sorted.reduce((a, r) => a + overallScore(r), 0) / n),
       nps: Math.round(((prom - det) / n) * 100),
       negatives: sorted.filter((r) => r.sentiment === 'negative').length,
-      arr: 5000 + Math.round(((idn(latest) * 777) % 75000) / 500) * 500,
+      arr: accountArr(name),
     };
   });
   return out.sort((a, b) => b.count - a.count || a.latest.daysAgo - b.latest.daysAgo);
