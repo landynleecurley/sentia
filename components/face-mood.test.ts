@@ -7,9 +7,9 @@ test('the threshold is 0.15', () => {
 });
 
 test('exact boundaries', () => {
-  assert.equal(moodFor(-0.15), 'frown');
+  assert.equal(moodFor(-0.15), 'negative');
   assert.equal(moodFor(0), 'neutral');
-  assert.equal(moodFor(0.15), 'smile');
+  assert.equal(moodFor(0.15), 'positive');
 });
 
 test('just inside the neutral band', () => {
@@ -20,8 +20,8 @@ test('just inside the neutral band', () => {
 });
 
 test('clear drags and lifts', () => {
-  assert.equal(moodFor(-0.8), 'frown');
-  assert.equal(moodFor(-3), 'frown');
-  assert.equal(moodFor(0.9), 'smile');
-  assert.equal(moodFor(3), 'smile');
+  assert.equal(moodFor(-0.8), 'negative');
+  assert.equal(moodFor(-3), 'negative');
+  assert.equal(moodFor(0.9), 'positive');
+  assert.equal(moodFor(3), 'positive');
 });
