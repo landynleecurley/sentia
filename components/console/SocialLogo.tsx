@@ -1,5 +1,7 @@
 import type { IconType } from 'react-icons';
 import { FcGoogle } from 'react-icons/fc';
+import { LuMessageSquareText } from 'react-icons/lu';
+import { TbDeviceMobileStar } from 'react-icons/tb';
 import {
   SiFacebook,
   SiInstagram,
@@ -11,11 +13,15 @@ import {
   SiBookingdotcom,
   SiExpedia,
 } from 'react-icons/si';
-import type { SocialSource } from '@/lib/data';
+import type { ResponseSource } from '@/lib/sources';
 
-// Authentic brand marks (react-icons) per review source, in brand colour.
+// Brand marks (react-icons) per review source, in brand colour. A brand logo
+// is shown only when the response's source *is* that brand. App store reviews
+// get a generic phone-with-star (no Apple or Google marks), and anything not in
+// this map gets a neutral speech bubble.
 // Amazon / OpenTable were removed from Simple Icons, so they use a monogram.
-const LOGO: Record<SocialSource, { Icon?: IconType; color: string; mono?: string }> = {
+const LOGO: Record<ResponseSource, { Icon?: IconType; color: string; mono?: string }> = {
+  'App store': { Icon: TbDeviceMobileStar, color: '#475569' },
   Google: { Icon: FcGoogle, color: '' },
   Trustpilot: { Icon: SiTrustpilot, color: '#00B67A' },
   Amazon: { color: '#FF9900', mono: 'a' },
@@ -29,14 +35,23 @@ const LOGO: Record<SocialSource, { Icon?: IconType; color: string; mono?: string
   OpenTable: { color: '#DA3743', mono: 'OT' },
   DoorDash: { Icon: SiDoordash, color: '#FF3008' },
 };
+const FALLBACK = { Icon: LuMessageSquareText, color: '#64748b' };
 
-export function SocialLogo({ source, className = 'h-4 w-4' }: { source: SocialSource; className?: string }) {
-  const l = LOGO[source];
+export function SocialLogo({
+  source,
+  label = `${source} review`,
+  className = 'h-4 w-4',
+}: {
+  source: ResponseSource;
+  label?: string;
+  className?: string;
+}) {
+  const l = LOGO[source] ?? FALLBACK;
   if (l.Icon) {
-    return <l.Icon className={className} color={l.color || undefined} title={`${source} review`} aria-label={`${source} review`} />;
+    return <l.Icon className={className} color={l.color || undefined} title={label} aria-label={label} />;
   }
   return (
-    <span role="img" className={`grid place-items-center ${className}`} title={`${source} review`} aria-label={`${source} review`}>
+    <span role="img" className={`grid place-items-center ${className}`} title={label} aria-label={label}>
       <span aria-hidden className="text-[10px] font-extrabold leading-none" style={{ color: l.color }}>
         {l.mono}
       </span>

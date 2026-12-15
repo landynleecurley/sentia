@@ -5,11 +5,20 @@ import { PageHead } from '@/components/console/PageHead';
 import { Card } from '@/components/console/ui';
 import { drivers } from '@/lib/drivers';
 import { revenueAtRisk } from '@/lib/risk';
+import { FaceBubble, FaceIcon, moodFor, NEUTRAL_THRESHOLD } from '@/components/FaceIcon';
 
 export const metadata: Metadata = {
   title: 'Drivers',
   description: 'Root-cause analysis: which themes move scores, and the revenue at risk behind each.',
 };
+
+const fillFor = (impact: number) => (impact >= 0 ? 'var(--pos)' : 'var(--neg)');
+
+// "Communication: drags score by 0.8 points, 248 mentions"
+const bubbleLabel = (d: { theme: string; impact: number; count: number }) =>
+  `${d.theme}: ${
+    d.impact === 0 ? 'no effect on score' : `${d.impact < 0 ? 'drags' : 'lifts'} score by ${Math.abs(d.impact)} points`
+  }, ${d.count} mentions`;
 
 const money = (n: number) => (n >= 1_000_000 ? `$${(n / 1_000_000).toFixed(2)}M` : `$${Math.round(n / 1000)}K`);
 
@@ -51,7 +60,10 @@ export default function DriversPage() {
             <TrendingDown className="h-5 w-5" />
           </span>
           <div>
-            <p className="font-semibold">{worst.theme}</p>
+            <p className="flex items-center gap-1.5 font-semibold">
+              <FaceBubble mood={moodFor(worst.impact)} fill={fillFor(worst.impact)} size={16} />
+              {worst.theme}
+            </p>
             <p className="text-xs text-muted">Biggest drag · {worst.impact} pts on score</p>
           </div>
         </Card>
@@ -60,7 +72,10 @@ export default function DriversPage() {
             <TrendingUp className="h-5 w-5" />
           </span>
           <div>
-            <p className="font-semibold">{best.theme}</p>
+            <p className="flex items-center gap-1.5 font-semibold">
+              <FaceBubble mood={moodFor(best.impact)} fill={fillFor(best.impact)} size={16} />
+              {best.theme}
+            </p>
             <p className="text-xs text-muted">Biggest lift · +{best.impact} pts on score</p>
           </div>
         </Card>
@@ -115,19 +130,29 @@ export default function DriversPage() {
                 return (
                   <div
                     key={d.theme}
+                    role="img"
+                    aria-label={bubbleLabel(d)}
                     className="group absolute z-0 -translate-x-1/2 -translate-y-1/2 hover:z-20"
                     style={{ left: `${left}%`, top: `${top}%` }}
                   >
                     <span
-                      className="block rounded-full ring-2 ring-white transition-transform group-hover:scale-110"
+                      className="block rounded-full ring-2 ring-white transition-transform group-hover:scale-110 forced-colors:border forced-colors:border-[CanvasText]"
                       style={{
                         width: size,
                         height: size,
-                        background: d.impact >= 0 ? 'var(--pos)' : 'var(--neg)',
+                        background: fillFor(d.impact),
                         opacity: 0.78,
                       }}
                     />
+                    {/* Face layer: a second cue besides colour. Drawn over the
+                        bubble at full opacity so it keeps its contrast. */}
+                    <FaceIcon
+                      mood={moodFor(d.impact)}
+                      r={size / 2}
+                      className="absolute left-0 top-0 transition-transform group-hover:scale-110"
+                    />
                     <span
+                      aria-hidden
                       className={`pointer-events-none absolute left-1/2 -translate-x-1/2 whitespace-nowrap rounded bg-card/95 px-1 py-0.5 text-[10px] font-medium text-muted opacity-0 shadow-sm ring-1 ring-line transition-opacity duration-150 group-hover:opacity-100 ${
                         below ? 'top-full mt-1.5' : 'bottom-full mb-1.5'
                       }`}
@@ -144,10 +169,13 @@ export default function DriversPage() {
               <span>← fewer mentions</span>
               <span className="flex items-center gap-3">
                 <span className="flex items-center gap-1">
-                  <span className="inline-block h-2.5 w-2.5 rounded-full bg-neg opacity-70" /> Drags score
+                  <FaceBubble mood="frown" fill="var(--neg)" /> Drags score
                 </span>
                 <span className="flex items-center gap-1">
-                  <span className="inline-block h-2.5 w-2.5 rounded-full bg-pos opacity-70" /> Lifts score
+                  <FaceBubble mood="smile" fill="var(--pos)" /> Lifts score
+                </span>
+                <span className="flex items-center gap-1" title={`Impact smaller than ${NEUTRAL_THRESHOLD} points either way`}>
+                  <FaceBubble mood="neutral" fill="none" /> Flat: under ±{NEUTRAL_THRESHOLD} pts
                 </span>
                 <span className="text-subtle">· bubble size = mention volume</span>
               </span>

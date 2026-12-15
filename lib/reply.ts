@@ -7,6 +7,7 @@
 // genuine article: exact-verbatim duplicates and same-theme mention totals are
 // computed straight from the dataset, never invented.
 
+import { isPublicChannel } from './sources';
 import { readStored, writeStored } from './local-store';
 import { RESPONSES, type Response, type Sentiment, type Channel } from './data';
 
@@ -71,6 +72,7 @@ export type Citation = {
   daysAgo: number;
   sentiment: Sentiment;
   channel: Channel;
+  program: string;
   exact: boolean;
 };
 
@@ -127,6 +129,7 @@ export function retrieve(r: Response): Retrieval {
     daysAgo: x.daysAgo,
     sentiment: x.sentiment,
     channel: x.channel,
+    program: x.program,
     exact: x.verbatim === r.verbatim,
   });
 
@@ -248,7 +251,38 @@ export function draftReply(r: Response, voice: BrandVoice, tone: Tone, variant =
 
   let body: string;
 
-  if (r.sentiment === 'negative') {
+  if (isPublicChannel(r.channel)) {
+    // Public reply on someone else's platform: short, no name, no order or
+    // account details, no paraphrase of the complaint (it's quoted in public),
+    // and any follow-up moves to a private channel.
+    const privately =
+      r.channel === 'Social'
+        ? 'Please send us a direct message so we can look into it privately.'
+        : 'Please contact our support team privately so we can look into it.';
+    if (r.sentiment === 'negative') {
+      const ack =
+        tone === 'Formal'
+          ? `Thank you for your review. We apologise that ${themeLower} fell short.`
+          : tone === 'Concise'
+            ? pick(['Thanks for flagging this, and sorry.', 'Sorry about this, and thanks for telling us.'])
+            : pick([
+                `Thank you for the honest review, and we’re sorry ${themeLower} let you down.`,
+                `We’re sorry ${themeLower} fell short, and thank you for telling us.`,
+              ]);
+      body = `${ack} ${privately}`;
+    } else if (r.sentiment === 'positive') {
+      body =
+        tone === 'Formal'
+          ? `Thank you for your kind review. We are delighted to hear ${praise}.`
+          : pick([`Thank you for the kind review. Great to hear ${praise}!`, `Thanks so much! Glad to hear ${praise}.`]);
+    } else {
+      body =
+        tone === 'Formal'
+          ? `Thank you for your review. We are working to improve ${themeLower}. ${privately}`
+          : `Thanks for the honest review. We’re working on ${themeLower}, and we’d love to hear what would make it a 10. ${privately}`;
+    }
+    body += `\n\n${tone === 'Formal' ? voice.senderName : voice.signature}`;
+  } else if (r.sentiment === 'negative') {
     if (tone === 'Concise') {
       const ack = pick([
         'Thank you for flagging this, and I’m sorry it went that way.',

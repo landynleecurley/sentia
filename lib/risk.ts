@@ -26,6 +26,7 @@ export type AtRiskAccount = {
   customer: string;
   segment: string;
   channel: Channel;
+  program: string;
   sentiment: Sentiment;
   score: number; // overall 0–10 of the strongest signal
   theme: string; // top risk driver
@@ -103,6 +104,7 @@ function scoreAccount(customer: string, rs: Response[]): AtRiskAccount | null {
     customer,
     segment: top.segment,
     channel: top.channel,
+    program: top.program,
     sentiment: top.sentiment,
     score: overallScore(top),
     theme: top.themes[0],
