@@ -1,4 +1,4 @@
-import { ArrowUpRight, ArrowDownRight } from 'lucide-react';
+import { ArrowUpRight, ArrowDownRight } from '@/lib/icons';
 import type { Sentiment } from '@/lib/data';
 
 export function Card({ className = '', children }: { className?: string; children: React.ReactNode }) {

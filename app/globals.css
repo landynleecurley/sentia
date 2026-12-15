@@ -12,6 +12,9 @@
   --pos: #10b981; /* emerald */
   --neu: #f59e0b; /* amber */
   --neg: #f43f5e; /* rose */
+  --pos-ink: #047857; /* emerald-700 — AA-contrast text on pale fills */
+  --neu-ink: #b45309; /* amber-700 */
+  --neg-ink: #be123c; /* rose-700 */
   --sidebar: #0e1526;
   --sidebar-line: #1e293b;
 }
@@ -28,6 +31,9 @@
   --color-pos: var(--pos);
   --color-neu: var(--neu);
   --color-neg: var(--neg);
+  --color-pos-ink: var(--pos-ink);
+  --color-neu-ink: var(--neu-ink);
+  --color-neg-ink: var(--neg-ink);
   --color-sidebar: var(--sidebar);
   --color-sidebar-line: var(--sidebar-line);
   --font-sans: var(--font-sans);
@@ -70,6 +76,20 @@ body {
 
 @media (prefers-reduced-motion: reduce) {
   .animate-rise {
+    animation: none;
+  }
+}
+
+/* blinking caret at the frontier of the AI draft reveal */
+@keyframes caret-blink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0; }
+}
+.caret-blink {
+  animation: caret-blink 1s step-end infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .caret-blink {
     animation: none;
   }
 }
