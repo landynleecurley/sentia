@@ -60,7 +60,8 @@ export function IntegrationsPanel() {
   const toggle = (name: string) =>
     setConnected((s) => {
       const next = new Set(s);
-      next.has(name) ? next.delete(name) : next.add(name);
+      if (next.has(name)) next.delete(name);
+      else next.add(name);
       return next;
     });
 

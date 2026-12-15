@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { Suspense, useMemo, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
 import {
   Search,
   MessagesSquare,
@@ -29,20 +30,31 @@ const EVENT: Record<TimelineEvent['kind'], { icon: typeof Inbox; ring: string; t
   resolved: { icon: CheckCircle2, ring: 'bg-pos/10', text: 'text-pos-ink' },
 };
 
+const ALL_CUSTOMERS = customers();
+
+// Deep-link support: /customers?c=<name> (from the At-risk table, search and alerts).
 export default function CustomersPage() {
+  return (
+    <Suspense fallback={<CustomersView initial={ALL_CUSTOMERS[0]?.name ?? ''} />}>
+      <CustomersWithParam />
+    </Suspense>
+  );
+}
+
+function CustomersWithParam() {
+  const c = useSearchParams().get('c');
+  const initial = c && ALL_CUSTOMERS.some((x) => x.name === c) ? c : (ALL_CUSTOMERS[0]?.name ?? '');
+  return <CustomersView key={initial} initial={initial} />;
+}
+
+function CustomersView({ initial }: { initial: string }) {
   const { vertical } = useVertical();
-  const all = useMemo(() => customers(), []);
+  const all = ALL_CUSTOMERS;
   const [q, setQ] = useState('');
   const [segment, setSegment] = useState('All');
   const [sentiment, setSentiment] = useState<'all' | Sentiment>('all');
   const [sort, setSort] = useState<SortKey>('interactions');
-  const [selName, setSelName] = useState(all[0]?.name ?? '');
-
-  // Deep-link support: /customers?c=<name> (e.g. from the At-risk table)
-  useEffect(() => {
-    const c = new URLSearchParams(window.location.search).get('c');
-    if (c && all.some((x) => x.name === c)) setSelName(c);
-  }, [all]);
+  const [selName, setSelName] = useState(initial);
 
   const list = useMemo(() => {
     const rows = all.filter(

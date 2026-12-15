@@ -1,7 +1,8 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
-import { Sparkles, Bell, Users, Building2, X, Plus, RotateCcw, Route } from '@/lib/icons';
+import { useMemo, useState } from 'react';
+import { useStored } from '@/lib/local-store';
+import { Sparkles, Bell, Users, Building2, X, Plus, Route } from '@/lib/icons';
 import { PageHead } from '@/components/console/PageHead';
 import { Card } from '@/components/console/ui';
 import { IntegrationsPanel } from '@/components/console/IntegrationsPanel';
@@ -9,14 +10,13 @@ import { RESPONSES } from '@/lib/data';
 import { useVertical } from '@/lib/vertical-context';
 import { VERTICALS, VERTICAL_IDS } from '@/lib/verticals';
 import {
-  DEFAULT_VOICE,
   TONES,
-  loadVoice,
+  parseVoice,
+  VOICE_KEY,
   saveVoice,
   resetVoice,
   draftReply,
   type BrandVoice,
-  type Tone,
 } from '@/lib/reply';
 
 // A real detractor row, so the live preview shows the voice on a hard case.
@@ -34,28 +34,29 @@ const initials = (name: string) => name.replace('.', '').split(' ').map((w) => w
 
 export default function SettingsPage() {
   const { verticalId, setVerticalId, orgName, setOrgName } = useVertical();
-  const [voice, setVoice] = useState<BrandVoice>(DEFAULT_VOICE);
+  // The saved voice comes from localStorage; edits live in a draft until saved.
+  const storedRaw = useStored(VOICE_KEY);
+  const stored = useMemo(() => parseVoice(storedRaw), [storedRaw]);
+  const [draft, setDraft] = useState<BrandVoice | null>(null);
+  const voice = draft ?? stored;
   const [alerts, setAlerts] = useState({ detractor: true, digest: true, cases: false });
   const [saved, setSaved] = useState(false);
 
-  // Hydrate from localStorage after mount (SSR-safe: first render uses DEFAULT_VOICE).
-  useEffect(() => {
-    setVoice(loadVoice());
-  }, []);
 
   const set = <K extends keyof BrandVoice>(key: K, value: BrandVoice[K]) =>
-    setVoice((v) => ({ ...v, [key]: value }));
+    setDraft((v) => ({ ...(v ?? stored), [key]: value }));
 
   const preview = useMemo(() => draftReply(SAMPLE, voice, voice.defaultTone, 0), [voice]);
 
   const save = () => {
     saveVoice(voice);
+    setDraft(null);
     setSaved(true);
     window.setTimeout(() => setSaved(false), 2200);
   };
   const reset = () => {
     resetVoice();
-    setVoice(DEFAULT_VOICE);
+    setDraft(null);
   };
 
   return (

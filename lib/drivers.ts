@@ -2,7 +2,7 @@
 // the experience score vs. its absence (impact), and what revenue is exposed.
 // All derived deterministically from the seeded RESPONSES.
 
-import { RESPONSES, THEMES, overallScore, type Response } from './data';
+import { RESPONSES, THEMES, overallScore } from './data';
 
 const r1 = (n: number) => Math.round(n * 10) / 10;
 
