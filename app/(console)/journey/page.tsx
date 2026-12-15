@@ -262,7 +262,7 @@ export default function JourneyPage() {
           <div className="divide-y">
             {quotes.map((r: Response) => (
               <div key={r.id} className="flex items-start gap-3 p-4">
-                <ReviewMark sentiment={r.sentiment} channel={r.channel} id={r.id} sources={vertical.reviewSources} className="h-8 w-8" />
+                <ReviewMark sentiment={r.sentiment} channel={r.channel} program={r.program} id={r.id} sources={vertical.reviewSources} className="h-8 w-8" />
                 <div className="min-w-0 flex-1">
                   <p className="text-sm">“{r.verbatim}”</p>
                   <div className="mt-1.5 flex flex-wrap items-center gap-2">
