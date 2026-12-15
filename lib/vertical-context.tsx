@@ -1,6 +1,7 @@
 'use client';
 
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import { createContext, useContext, type ReactNode } from 'react';
+import { useStored, writeStored } from './local-store';
 import { VERTICALS, DEFAULT_VERTICAL_ID, type Vertical } from './verticals';
 
 type Ctx = {
@@ -14,45 +15,19 @@ type Ctx = {
 const VerticalContext = createContext<Ctx | null>(null);
 
 export function VerticalProvider({ children }: { children: ReactNode }) {
-  const [verticalId, setId] = useState(DEFAULT_VERTICAL_ID);
-  const [orgName, setOrg] = useState(VERTICALS[DEFAULT_VERTICAL_ID].defaultOrg);
-
-  // Hydrate from localStorage after mount (SSR-safe: first render is the default).
-  useEffect(() => {
-    try {
-      const v = localStorage.getItem('sentia.vertical');
-      const o = localStorage.getItem('sentia.org');
-      if (v && VERTICALS[v]) {
-        setId(v);
-        setOrg(o ?? VERTICALS[v].defaultOrg);
-      } else if (o) {
-        setOrg(o);
-      }
-    } catch {
-      /* ignore */
-    }
-  }, []);
+  // Read from localStorage via useSyncExternalStore: SSR and the first client
+  // render use the default vertical, then the saved choice applies.
+  const storedId = useStored('sentia.vertical');
+  const storedOrg = useStored('sentia.org');
+  const verticalId = storedId && VERTICALS[storedId] ? storedId : DEFAULT_VERTICAL_ID;
+  const orgName = storedOrg ?? VERTICALS[verticalId].defaultOrg;
 
   const setVerticalId = (id: string) => {
     if (!VERTICALS[id]) return;
-    const org = VERTICALS[id].defaultOrg;
-    setId(id);
-    setOrg(org);
-    try {
-      localStorage.setItem('sentia.vertical', id);
-      localStorage.setItem('sentia.org', org);
-    } catch {
-      /* ignore */
-    }
+    writeStored('sentia.vertical', id);
+    writeStored('sentia.org', VERTICALS[id].defaultOrg);
   };
-  const setOrgName = (n: string) => {
-    setOrg(n);
-    try {
-      localStorage.setItem('sentia.org', n);
-    } catch {
-      /* ignore */
-    }
-  };
+  const setOrgName = (n: string) => writeStored('sentia.org', n);
 
   const vertical = VERTICALS[verticalId] ?? VERTICALS[DEFAULT_VERTICAL_ID];
   return (

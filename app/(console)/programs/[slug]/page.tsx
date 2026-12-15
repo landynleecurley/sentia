@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Pencil, MessagesSquare, ChevronRight } from '@/lib/icons';
@@ -23,6 +24,11 @@ import {
 
 export function generateStaticParams() {
   return PROGRAMS.map((p) => ({ slug: programSlug(p.name) }));
+}
+
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+  const { slug } = await params;
+  return { title: PROGRAMS.find((p) => programSlug(p.name) === slug)?.name ?? 'Program' };
 }
 
 const scoreOf = (metric: MetricType, rs: Response[]) =>

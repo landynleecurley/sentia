@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { Suspense, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { TrendingUp, TrendingDown, Hash } from '@/lib/icons';
 import { PageHead } from '@/components/console/PageHead';
 import { Card, SentimentTag, SentimentBar } from '@/components/console/ui';
@@ -19,15 +20,24 @@ function volumeSeries(theme: string, points = 8): number[] {
   return out;
 }
 
+// Deep-link support: /themes?t=<theme> (from the Drivers table and search).
 export default function ThemesPage() {
-  const [sort, setSort] = useState<'volume' | 'attention'>('volume');
-  const [selected, setSelected] = useState(ALL[0].theme);
+  return (
+    <Suspense fallback={<ThemesView initial={ALL[0].theme} />}>
+      <ThemesWithParam />
+    </Suspense>
+  );
+}
 
-  // Deep-link support: /themes?t=<theme> (e.g. from the Drivers table)
-  useEffect(() => {
-    const q = new URLSearchParams(window.location.search).get('t');
-    if (q && ALL.some((x) => x.theme === q)) setSelected(q);
-  }, []);
+function ThemesWithParam() {
+  const t = useSearchParams().get('t');
+  const initial = t && ALL.some((x) => x.theme === t) ? t : ALL[0].theme;
+  return <ThemesView key={initial} initial={initial} />;
+}
+
+function ThemesView({ initial }: { initial: string }) {
+  const [sort, setSort] = useState<'volume' | 'attention'>('volume');
+  const [selected, setSelected] = useState(initial);
 
   const themes = [...ALL].sort((a, b) =>
     sort === 'volume' ? b.count - a.count : a.sentiment - b.sentiment,

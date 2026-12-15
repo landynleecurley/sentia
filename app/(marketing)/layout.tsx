@@ -2,18 +2,57 @@ import Link from 'next/link';
 import { Logo } from '@/components/Logo';
 
 const NAV = [
-  { label: 'Product', href: '#product' },
-  { label: 'Solutions', href: '#solutions' },
-  { label: 'Pricing', href: '#pricing' },
-  { label: 'Resources', href: '#resources' },
+  { label: 'Platform', href: '#product' },
+  { label: 'Industries', href: '#industries' },
+  { label: 'Under the hood', href: '#built' },
 ];
 
-const FOOTER = [
-  { title: 'Platform', links: ['Listen', 'Analyze', 'Act', 'Integrations', 'Security'] },
-  { title: 'Solutions', links: ['Customer XM', 'Employee XM', 'Digital XM', 'Contact Center', 'Retail'] },
-  { title: 'Company', links: ['About', 'Customers', 'Careers', 'Newsroom', 'Contact'] },
-  { title: 'Resources', links: ['Blog', 'Guides', 'Webinars', 'Help center', 'API docs'] },
+const REPO = 'https://github.com/landynleecurley/sentia';
+const PORTFOLIO = 'https://www.landyncurley.com';
+
+const FOOTER: { title: string; links: { label: string; href: string }[] }[] = [
+  {
+    title: 'Explore the demo',
+    links: [
+      { label: 'Overview', href: '/overview' },
+      { label: 'Feedback', href: '/feedback' },
+      { label: 'Text Analytics', href: '/themes' },
+      { label: 'Cases', href: '/cases' },
+      { label: 'Customers', href: '/customers' },
+    ],
+  },
+  {
+    title: 'Analyze',
+    links: [
+      { label: 'Key drivers', href: '/drivers' },
+      { label: 'Journey', href: '/journey' },
+      { label: 'At-risk accounts', href: '/at-risk' },
+      { label: 'Employee experience', href: '/employees' },
+      { label: 'Programs', href: '/programs' },
+    ],
+  },
+  {
+    title: 'Project',
+    links: [
+      { label: 'Source on GitHub', href: REPO },
+      { label: 'Built by Landyn Curley', href: PORTFOLIO },
+      { label: 'Survey builder', href: '/programs/new' },
+      { label: 'Brand voice settings', href: '/settings' },
+    ],
+  },
 ];
+
+function FooterLink({ href, children }: { href: string; children: React.ReactNode }) {
+  return href.startsWith('http') ? (
+    <a href={href} target="_blank" rel="noopener noreferrer" className="transition hover:text-white">
+      {children}
+    </a>
+  ) : (
+    <Link href={href} className="transition hover:text-white">
+      {children}
+    </Link>
+  );
+}
 
 export default function MarketingLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -31,12 +70,14 @@ export default function MarketingLayout({ children }: { children: React.ReactNod
             </nav>
           </div>
           <div className="flex items-center gap-3">
-            <Link
-              href="/overview"
+            <a
+              href={REPO}
+              target="_blank"
+              rel="noopener noreferrer"
               className="hidden text-sm font-medium text-muted transition hover:text-foreground sm:inline"
             >
-              Sign in
-            </Link>
+              GitHub
+            </a>
             <Link
               href="/overview"
               className="rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white transition hover:brightness-110"
@@ -51,7 +92,7 @@ export default function MarketingLayout({ children }: { children: React.ReactNod
 
       <footer className="bg-sidebar text-white/60">
         <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6">
-          <div className="grid gap-10 md:grid-cols-[1.4fr_repeat(4,1fr)]">
+          <div className="grid gap-10 md:grid-cols-[1.4fr_repeat(3,1fr)]">
             <div>
               <Logo className="text-white" />
               <p className="mt-4 max-w-xs text-sm">
@@ -66,10 +107,8 @@ export default function MarketingLayout({ children }: { children: React.ReactNod
                 </h4>
                 <ul className="mt-3 space-y-2 text-sm">
                   {col.links.map((l) => (
-                    <li key={l}>
-                      <a href="#" className="transition hover:text-white">
-                        {l}
-                      </a>
+                    <li key={l.label}>
+                      <FooterLink href={l.href}>{l.label}</FooterLink>
                     </li>
                   ))}
                 </ul>
@@ -77,11 +116,13 @@ export default function MarketingLayout({ children }: { children: React.ReactNod
             ))}
           </div>
           <div className="mt-12 flex flex-col gap-3 border-t border-sidebar-line pt-6 text-xs sm:flex-row sm:items-center sm:justify-between">
-            <span>© {new Date().getFullYear()} Sentia. A portfolio demo — original brand.</span>
+            <span>
+              © {new Date().getFullYear()} Sentia, a portfolio project. The brand, companies and data are
+              fictional.
+            </span>
             <div className="flex gap-4">
-              <a href="#" className="hover:text-white">Privacy</a>
-              <a href="#" className="hover:text-white">Terms</a>
-              <a href="#" className="hover:text-white">Status</a>
+              <FooterLink href={REPO}>GitHub</FooterLink>
+              <FooterLink href={PORTFOLIO}>landyncurley.com</FooterLink>
             </div>
           </div>
         </div>

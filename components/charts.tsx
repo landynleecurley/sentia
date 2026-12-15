@@ -104,13 +104,14 @@ export function Donut({
   const c = size / 2;
   const circ = 2 * Math.PI * r;
   const total = segments.reduce((s, x) => s + x.value, 0) || 1;
-  let offset = 0;
+  const lens = segments.map((s) => (s.value / total) * circ);
+  const offsets = lens.map((_, i) => lens.slice(0, i).reduce((a, b) => a + b, 0));
   return (
     <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} aria-hidden>
       <circle cx={c} cy={c} r={r} fill="none" stroke="var(--line)" strokeWidth={thickness} />
       {segments.map((s, i) => {
-        const len = (s.value / total) * circ;
-        const el = (
+        const len = lens[i];
+        return (
           <circle
             key={i}
             cx={c}
@@ -120,13 +121,11 @@ export function Donut({
             stroke={s.color}
             strokeWidth={thickness}
             strokeDasharray={`${len} ${circ - len}`}
-            strokeDashoffset={-offset}
+            strokeDashoffset={-offsets[i]}
             strokeLinecap="butt"
             transform={`rotate(-90 ${c} ${c})`}
           />
         );
-        offset += len;
-        return el;
       })}
       {centerValue && (
         <text x={c} y={c - 2} textAnchor="middle" className="fill-foreground" fontSize="26" fontWeight="600">

@@ -7,6 +7,7 @@
 // genuine article: exact-verbatim duplicates and same-theme mention totals are
 // computed straight from the dataset, never invented.
 
+import { readStored, writeStored } from './local-store';
 import { RESPONSES, type Response, type Sentiment, type Channel } from './data';
 
 export type Tone = 'Empathetic' | 'Concise' | 'Formal';
@@ -39,34 +40,28 @@ export const DEFAULT_VOICE: BrandVoice = {
   dontPhrases: ['refund', 'unfortunately', 'sorry for the inconvenience'],
 };
 
-const VOICE_KEY = 'sentia.brandVoice';
+export const VOICE_KEY = 'sentia.brandVoice';
 
-export function loadVoice(): BrandVoice {
-  if (typeof window === 'undefined') return DEFAULT_VOICE;
+export function parseVoice(raw: string | null): BrandVoice {
+  if (!raw) return DEFAULT_VOICE;
   try {
-    const raw = window.localStorage.getItem(VOICE_KEY);
-    return raw ? { ...DEFAULT_VOICE, ...JSON.parse(raw) } : DEFAULT_VOICE;
+    return { ...DEFAULT_VOICE, ...JSON.parse(raw) };
   } catch {
     return DEFAULT_VOICE;
   }
 }
 
+export function loadVoice(): BrandVoice {
+  if (typeof window === 'undefined') return DEFAULT_VOICE;
+  return parseVoice(readStored(VOICE_KEY));
+}
+
 export function saveVoice(v: BrandVoice): void {
-  if (typeof window === 'undefined') return;
-  try {
-    window.localStorage.setItem(VOICE_KEY, JSON.stringify(v));
-  } catch {
-    /* ignore quota / privacy-mode errors */
-  }
+  writeStored(VOICE_KEY, JSON.stringify(v));
 }
 
 export function resetVoice(): void {
-  if (typeof window === 'undefined') return;
-  try {
-    window.localStorage.removeItem(VOICE_KEY);
-  } catch {
-    /* ignore */
-  }
+  writeStored(VOICE_KEY, null);
 }
 
 export type Citation = {
