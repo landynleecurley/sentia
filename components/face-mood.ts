@@ -1,17 +1,21 @@
-// Which face a score-impact value gets. Kept free of JSX so it can be unit
-// tested with plain Node (see face-mood.test.ts).
+// Which mood a driver's score impact maps to, using the same three moods as
+// ScoreFace (the face in the Feedback page's Overall Score column). Kept free
+// of JSX so it can be unit tested with plain Node (see face-mood.test.ts).
+import type { Sentiment } from '@/lib/data';
 
-export type Mood = 'smile' | 'neutral' | 'frown';
-
-// Impacts within ±NEUTRAL_THRESHOLD points barely move the score, so they get
-// a flat mouth. The boundaries themselves are not neutral: −0.15 frowns, +0.15 smiles.
+// Impacts within ±NEUTRAL_THRESHOLD points barely move the score, so they read
+// as neutral. The boundaries themselves are not neutral: −0.15 is negative and
+// +0.15 is positive.
 export const NEUTRAL_THRESHOLD = 0.15;
 
-// Below this bubble radius (px) a face is too small to read, so it's hidden.
-export const MIN_FACE_RADIUS = 10;
+// Bubbles narrower than this (px) are too small for a readable face.
+export const MIN_FACE_DIAMETER = 20;
 
-export function moodFor(impact: number): Mood {
-  if (impact <= -NEUTRAL_THRESHOLD) return 'frown';
-  if (impact >= NEUTRAL_THRESHOLD) return 'smile';
+// The face takes about 60% of the bubble's diameter.
+export const FACE_SCALE = 0.6;
+
+export function moodFor(impact: number): Sentiment {
+  if (impact <= -NEUTRAL_THRESHOLD) return 'negative';
+  if (impact >= NEUTRAL_THRESHOLD) return 'positive';
   return 'neutral';
 }
