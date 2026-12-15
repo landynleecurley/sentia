@@ -3,8 +3,11 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { PageHead } from '@/components/console/PageHead';
+import { Target } from '@/lib/icons';
 import { Card, Delta, SentimentTag } from '@/components/console/ui';
 import { AreaLine, Donut, Gauge, Sparkline } from '@/components/charts';
+import { BENCHMARKS, frac, percentile, vsIndustry, beating, ordinal } from '@/lib/benchmarks';
+import { useVertical } from '@/lib/vertical-context';
 import {
   inRange,
   priorRange,
@@ -117,6 +120,16 @@ export default function OverviewPage() {
           footer={`${rate}% response rate`}
         />
       </div>
+
+      {/* Benchmarks */}
+      <Benchmarks
+        scores={{ NPS: npsNow, CSAT: csatNow, CES: cesNow }}
+        counts={{
+          NPS: cur.filter((r) => r.metric === 'NPS').length,
+          CSAT: cur.filter((r) => r.metric === 'CSAT').length,
+          CES: cur.filter((r) => r.metric === 'CES').length,
+        }}
+      />
 
       {/* Charts row */}
       <div className="mt-4 grid gap-4 lg:grid-cols-3">
@@ -251,6 +264,89 @@ export default function OverviewPage() {
         </div>
       </Card>
     </div>
+  );
+}
+
+function Benchmarks({
+  scores,
+  counts,
+}: {
+  scores: Record<'NPS' | 'CSAT' | 'CES', number>;
+  counts: Record<'NPS' | 'CSAT' | 'CES', number>;
+}) {
+  const { vertical } = useVertical();
+  return (
+    <Card className="mt-4 p-5">
+      <div className="flex items-center gap-2.5">
+        <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-brand-soft text-brand">
+          <Target className="h-4 w-4" />
+        </span>
+        <div>
+          <h3 className="font-semibold">How you compare</h3>
+          <p className="text-xs text-muted">Benchmarked against the {vertical.benchmarkCohort} cohort</p>
+        </div>
+      </div>
+      <div className="mt-5 grid gap-x-8 gap-y-6 lg:grid-cols-3">
+        {BENCHMARKS.map((m) => {
+          const v = scores[m.key];
+          if (counts[m.key] === 0) {
+            return (
+              <div key={m.key}>
+                <span className="text-sm font-medium text-muted">{m.label}</span>
+                <p className="mt-0.5 text-2xl font-semibold tracking-tight text-muted">—</p>
+                <p className="mt-3 text-[11px] text-muted">No {m.key} responses in this range</p>
+              </div>
+            );
+          }
+          const you = frac(m, v);
+          const ind = frac(m, m.industry);
+          const top = frac(m, m.top);
+          const good = beating(m, v);
+          const delta = vsIndustry(m, v);
+          return (
+            <div key={m.key}>
+              <div className="flex items-end justify-between">
+                <span className="text-sm font-medium text-muted">{m.label}</span>
+                <span
+                  className={`inline-flex items-center rounded-md px-1.5 py-0.5 text-[11px] font-semibold ${
+                    good ? 'bg-pos/10 text-pos-ink' : 'bg-neg/10 text-neg-ink'
+                  }`}
+                >
+                  {delta > 0 ? '+' : ''}
+                  {delta} vs ind.
+                </span>
+              </div>
+              <p className="mt-0.5 text-2xl font-semibold tracking-tight">{m.fmt(v)}</p>
+              <div className="relative mt-3 h-2 rounded-full bg-line">
+                <div
+                  className={`h-full rounded-full ${good ? 'bg-pos' : 'bg-neu'}`}
+                  style={{ width: `${you * 100}%` }}
+                />
+                <span
+                  className="absolute top-1/2 h-3 w-0.5 -translate-y-1/2 bg-subtle"
+                  style={{ left: `${ind * 100}%` }}
+                  title={`Industry ${m.fmt(m.industry)}`}
+                />
+                <span
+                  className="absolute top-1/2 h-3 w-0.5 -translate-y-1/2 bg-pos"
+                  style={{ left: `${top * 100}%` }}
+                  title={`Top quartile ${m.fmt(m.top)}`}
+                />
+                <span
+                  className="absolute top-1/2 h-3.5 w-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white shadow"
+                  style={{ left: `${you * 100}%`, background: good ? 'var(--pos)' : 'var(--neu)' }}
+                />
+              </div>
+              <div className="mt-2 flex items-center justify-between text-[11px] text-muted">
+                <span>Ind. {m.fmt(m.industry)}</span>
+                <span className="font-medium text-foreground">{ordinal(percentile(m, v))} pct</span>
+                <span>Top {m.fmt(m.top)}</span>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </Card>
   );
 }
 

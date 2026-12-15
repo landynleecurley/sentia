@@ -1,7 +1,7 @@
 'use client';
 
-import { useState } from 'react';
-import { TrendingUp, TrendingDown, Hash } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { TrendingUp, TrendingDown, Hash } from '@/lib/icons';
 import { PageHead } from '@/components/console/PageHead';
 import { Card, SentimentTag, SentimentBar } from '@/components/console/ui';
 import { Sparkline } from '@/components/charts';
@@ -22,6 +22,12 @@ function volumeSeries(theme: string, points = 8): number[] {
 export default function ThemesPage() {
   const [sort, setSort] = useState<'volume' | 'attention'>('volume');
   const [selected, setSelected] = useState(ALL[0].theme);
+
+  // Deep-link support: /themes?t=<theme> (e.g. from the Drivers table)
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search).get('t');
+    if (q && ALL.some((x) => x.theme === q)) setSelected(q);
+  }, []);
 
   const themes = [...ALL].sort((a, b) =>
     sort === 'volume' ? b.count - a.count : a.sentiment - b.sentiment,

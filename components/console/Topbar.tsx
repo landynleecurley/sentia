@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { Menu, Search, Bell, CalendarRange, ExternalLink } from 'lucide-react';
+import { Menu, Search, Bell, CalendarRange, ExternalLink } from '@/lib/icons';
 
 export function Topbar({ onMenu }: { onMenu: () => void }) {
   return (

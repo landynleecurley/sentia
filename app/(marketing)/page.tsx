@@ -12,7 +12,7 @@ import {
   Star,
   Check,
   TrendingUp,
-} from 'lucide-react';
+} from '@/lib/icons';
 
 const CHANNELS = [
   { icon: Mail, label: 'Email' },
@@ -149,7 +149,7 @@ export default function LandingPage() {
             Powering experience teams at
           </p>
           <div className="mt-5 flex flex-wrap items-center justify-center gap-x-10 gap-y-4 text-lg font-semibold text-slate-400">
-            {['Northwind', 'Vertex', 'Lumen Bank', 'Coastline', 'Aeon Air', 'Brightly'].map((b) => (
+            {['SoleStripe', 'Vertex', 'Lumen Bank', 'Coastline', 'Aeon Air', 'Brightly'].map((b) => (
               <span key={b}>{b}</span>
             ))}
           </div>
