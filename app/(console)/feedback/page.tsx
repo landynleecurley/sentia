@@ -1,7 +1,8 @@
 'use client';
 
-import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { Suspense, useEffect, useId, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import {
   Star,
   ChevronUp,
@@ -23,9 +24,10 @@ import { PageHead } from '@/components/console/PageHead';
 import { Card, SentimentTag } from '@/components/console/ui';
 import { ReviewMark } from '@/components/console/ReviewMark';
 import { useFocusTrap } from '@/components/console/useFocusTrap';
-import { useCases, caseIdOf } from '@/lib/cases-store';
+import { useCases } from '@/lib/cases-store';
 import {
   RESPONSES,
+  minutesOfDay,
   scoreLabel,
   relativeTime,
   guestName,
@@ -56,7 +58,6 @@ import {
 } from '@/lib/reply';
 import { useVertical } from '@/lib/vertical-context';
 
-const initials = (name: string) => name.split(' ').slice(0, 2).map((w) => w[0]).join('');
 const idn = (r: Response) => Number(r.id.slice(1));
 
 const PAGE_SIZE = 25;
@@ -81,7 +82,22 @@ const SEED_ALERTS = new Set(
   RESPONSES.filter((r) => r.sentiment === 'negative').filter((_, i) => i % 3 === 0).map((r) => r.id),
 );
 
+// /feedback?q=<text> (from the top-bar search) filters to matching comments.
+// The prerendered HTML shows the unfiltered list; the query applies on the client.
 export default function FeedbackPage() {
+  return (
+    <Suspense fallback={<FeedbackView q="" />}>
+      <FeedbackWithQuery />
+    </Suspense>
+  );
+}
+
+function FeedbackWithQuery() {
+  const q = useSearchParams().get('q')?.trim() ?? '';
+  return <FeedbackView key={q} q={q} />;
+}
+
+function FeedbackView({ q }: { q: string }) {
   const { vertical, orgName } = useVertical();
   const [status, setStatus] = useState<StatusFilter>('all');
   const [tag, setTag] = useState<'all' | 'starred'>('all');
@@ -100,7 +116,9 @@ export default function FeedbackPage() {
   const entrySeq = useRef(1);
 
   const filtered = useMemo(() => {
+    const needle = q.toLowerCase();
     const rows = RESPONSES.filter((r) => {
+      if (needle && !`${r.verbatim} ${r.customer}`.toLowerCase().includes(needle)) return false;
       if (tag === 'starred' && !starred.has(r.id)) return false;
       if (status === 'new') return !read.has(r.id) && !repliedTo.has(r.id);
       if (status === 'responded') return repliedTo.has(r.id);
@@ -111,7 +129,7 @@ export default function FeedbackPage() {
     // intra-day term mirrors responseDateTime's stamp so ties match the shown time.
     const val = (r: Response) =>
       sortKey === 'date'
-        ? -(r.daysAgo * 1440) + ((idn(r) * 137 + 271) % 1440)
+        ? -(r.daysAgo * 1440) + minutesOfDay(r)
         : sortKey === 'overall'
           ? overallScore(r)
           : (serviceScore(r) ?? -1);
@@ -120,7 +138,7 @@ export default function FeedbackPage() {
       return sortDesc ? -d : d;
     });
     return rows;
-  }, [status, tag, sortKey, sortDesc, starred, read, alerts, repliedTo]);
+  }, [q, status, tag, sortKey, sortDesc, starred, read, alerts, repliedTo]);
 
   const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const clampedPage = Math.min(page, pageCount - 1);
@@ -142,13 +160,15 @@ export default function FeedbackPage() {
   const toggleSelect = (id: string) =>
     setSelected((s) => {
       const next = new Set(s);
-      next.has(id) ? next.delete(id) : next.add(id);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
       return next;
     });
   const toggleStar = (id: string) =>
     setStarred((s) => {
       const next = new Set(s);
-      next.has(id) ? next.delete(id) : next.add(id);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
       return next;
     });
 
@@ -197,6 +217,14 @@ export default function FeedbackPage() {
         <p className="text-sm text-muted">
           Records <span className="font-medium text-foreground">{from}–{to}</span> of{' '}
           <span className="font-medium text-foreground">{filtered.length.toLocaleString()}</span>
+          {q && (
+            <span className="ml-2 inline-flex items-center gap-1.5 rounded-full bg-brand-soft py-0.5 pl-2.5 pr-1 text-xs font-medium text-brand">
+              Matching “{q}”
+              <Link href="/feedback" aria-label="Clear search" className="grid h-4 w-4 place-items-center rounded-full hover:bg-brand/15">
+                <X className="h-3 w-3" />
+              </Link>
+            </span>
+          )}
         </p>
         <label className="flex cursor-pointer items-center gap-2 text-sm text-muted">
           <input
@@ -907,32 +935,37 @@ function ReplyComposer({
   const groundingId = useId();
   const frozen = stage !== 'compose';
 
-  // Reveal only runs once the analyst opts into AI generation.
+  // Reveal only runs once the analyst opts into AI generation. State updates are
+  // scheduled on the next frame (and then the interval), never synchronously in
+  // the effect body.
   useEffect(() => {
     if (!generated) return;
-    setText(gen.draft);
-    setDirty(false);
-    const reduce = typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (reduce) {
-      setRevealed(gen.draft.length);
-      setRevealing(false);
-      return;
-    }
-    setRevealed(0);
-    setRevealing(true);
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const total = gen.draft.length;
     const step = Math.max(2, Math.ceil(total / 70));
-    let i = 0;
-    intervalRef.current = window.setInterval(() => {
-      i = Math.min(total, i + step);
-      setRevealed(i);
-      if (i >= total) {
-        if (intervalRef.current) window.clearInterval(intervalRef.current);
-        intervalRef.current = null;
+    const frame = window.requestAnimationFrame(() => {
+      setText(gen.draft);
+      setDirty(false);
+      if (reduce) {
+        setRevealed(total);
         setRevealing(false);
+        return;
       }
-    }, 16);
+      setRevealed(0);
+      setRevealing(true);
+      let i = 0;
+      intervalRef.current = window.setInterval(() => {
+        i = Math.min(total, i + step);
+        setRevealed(i);
+        if (i >= total) {
+          if (intervalRef.current) window.clearInterval(intervalRef.current);
+          intervalRef.current = null;
+          setRevealing(false);
+        }
+      }, 16);
+    });
     return () => {
+      window.cancelAnimationFrame(frame);
       if (intervalRef.current) window.clearInterval(intervalRef.current);
       intervalRef.current = null;
     };

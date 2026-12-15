@@ -18,7 +18,7 @@ import {
 import { Logo } from '@/components/Logo';
 import { useVertical } from '@/lib/vertical-context';
 
-const NAV = [
+export const NAV = [
   { href: '/overview', label: 'Overview', icon: LayoutDashboard },
   { href: '/feedback', label: 'Feedback', icon: MessagesSquare },
   { href: '/customers', label: 'Customers', icon: Users },
