@@ -231,3 +231,175 @@ export function scoreLabel(r: Response): string {
   if (r.metric === 'CSAT') return `CSAT ${r.score}/5`;
   return `CES ${r.score}/7`;
 }
+
+// --- presentation helpers for the responses grid + detail (all pure / SSR-safe) ---
+
+const idn = (r: Response) => Number(r.id.slice(1));
+
+export type Store = { id: string; name: string; city: string };
+
+// SoleStripe stores / channels — the retail default (overridable per vertical).
+export const RETAIL_STORES: Record<string, Store> = {
+  West: { id: 'SS-SD', name: 'SoleStripe San Diego', city: 'San Diego, USA' },
+  Northeast: { id: 'SS-SOHO', name: 'SoleStripe SoHo', city: 'New York, USA' },
+  Midwest: { id: 'SS-CHI', name: 'SoleStripe Chicago', city: 'Chicago, USA' },
+  South: { id: 'SS-ATX', name: 'SoleStripe Austin', city: 'Austin, USA' },
+  International: { id: 'SS-COM', name: 'SoleStripe.com', city: 'Online' },
+};
+export function propertyOf(r: Response, stores: Record<string, Store> = RETAIL_STORES): Store {
+  return stores[r.segment] ?? Object.values(stores)[0];
+}
+
+export const RETAIL_PRODUCTS = ['Velocity Runner', 'Apex Trainer', 'Court Classic', 'Trailblazer GTX', 'Momentum Elite', 'Retro ’92', 'Cloudstep', 'Street Pro'];
+export function productOf(r: Response, products: string[] = RETAIL_PRODUCTS, sizeUnit: string | null = 'US'): string {
+  const name = products[idn(r) % products.length];
+  return sizeUnit ? `${name} · ${sizeUnit} ${6 + (idn(r) % 8)}` : name;
+}
+
+export const RETAIL_FULFILLMENT = ['Standard shipping', 'Express shipping', 'Store pickup', 'Same-day delivery'];
+export function fulfillment(r: Response, pool: string[] = RETAIL_FULFILLMENT): string {
+  return pool[idn(r) % pool.length];
+}
+
+export function orderNumber(r: Response, prefix = 'SS-'): string {
+  return `${prefix}${100000 + ((idn(r) * 98765) % 900000)}`;
+}
+
+export function guestName(r: Response): string {
+  const parts = r.customer.split(' ');
+  const first = parts.shift() ?? r.customer;
+  return parts.length ? `${parts.join(' ')}, ${first}` : first;
+}
+
+// Normalise every metric onto a 0–10 "overall" so one score column reads cleanly.
+export function overallScore(r: Response): number {
+  if (r.metric === 'NPS') return r.score; // already 0–10
+  if (r.metric === 'CSAT') return r.score * 2; // 1–5 → 2–10
+  return Math.max(1, 11 - Math.round((r.score / 7) * 10)); // CES: higher = worse → invert
+}
+
+// A plausible secondary "service" score, deterministic and sometimes blank.
+export function serviceScore(r: Response): number | null {
+  if (idn(r) % 4 === 0) return null;
+  const base = overallScore(r);
+  const delta = ((idn(r) * 31) % 3) - 1; // -1, 0, 1
+  return Math.min(10, Math.max(1, base + delta));
+}
+
+export function npsSegmentLabel(r: Response): string {
+  const s = overallScore(r);
+  if (s >= 9) return 'Promoters (9,10)';
+  if (s >= 7) return 'Passives (7,8)';
+  return 'Detractors (0-6)';
+}
+
+const METHOD: Record<Channel, string> = {
+  Email: 'Email survey',
+  Web: 'Website intercept',
+  'In-app': 'In-app survey',
+  SMS: 'SMS survey',
+  Phone: 'Phone survey',
+  Social: 'Social review',
+  Review: 'Online review',
+};
+export function surveyMethod(r: Response): string {
+  return METHOD[r.channel];
+}
+
+export const RETAIL_ACQUISITION = ['Direct', 'Google Shopping', 'Instagram', 'Marketplace', 'Email campaign', 'Referral'];
+export function corpName(r: Response, pool: string[] = RETAIL_ACQUISITION): string {
+  return pool[idn(r) % pool.length];
+}
+
+const GUEST_COUNTRIES = [
+  'United States',
+  'Italy',
+  'Germany',
+  'United Kingdom',
+  'Spain',
+  'France',
+  'Canada',
+  'Netherlands',
+];
+export function guestCountry(r: Response): string {
+  return GUEST_COUNTRIES[idn(r) % GUEST_COUNTRIES.length];
+}
+
+export function guestEmail(r: Response): string {
+  const [first, last] = r.customer.toLowerCase().split(' ');
+  return `${first}.${last ?? 'guest'}@example.com`;
+}
+
+export function confirmationNo(r: Response): string {
+  return String(700000000 + ((idn(r) * 98765) % 99999999));
+}
+
+export const RETAIL_LOYALTY = ['New', 'Member', 'Member', 'VIP', 'Insider'];
+export function customerType(r: Response, tiers: string[] = RETAIL_LOYALTY): string {
+  return tiers[idn(r) % tiers.length];
+}
+
+export function nights(r: Response): number {
+  return 1 + ((idn(r) * 7) % 7);
+}
+
+// Fixed demo "today" so absolute dates are deterministic (no argless new Date()).
+const BASE_DATE_MS = Date.UTC(2025, 0, 8, 0, 0, 0);
+const pad = (n: number) => (n < 10 ? `0${n}` : `${n}`);
+function fmt(ms: number): { date: string; time: string; dateTime: string } {
+  const d = new Date(ms);
+  const date = `${pad(d.getUTCMonth() + 1)}/${pad(d.getUTCDate())}/${d.getUTCFullYear()}`;
+  let h = d.getUTCHours();
+  const ap = h < 12 ? 'AM' : 'PM';
+  h = h % 12 || 12;
+  const time = `${h}:${pad(d.getUTCMinutes())} ${ap}`;
+  return { date, time, dateTime: `${date}, ${time}` };
+}
+function stampMs(r: Response): number {
+  const minsOfDay = (idn(r) * 137 + 271) % 1440;
+  return BASE_DATE_MS - r.daysAgo * 86_400_000 + minsOfDay * 60_000;
+}
+export function responseDateTime(r: Response) {
+  return fmt(stampMs(r));
+}
+export function checkoutDate(r: Response): string {
+  return fmt(stampMs(r) - nights(r) * 86_400_000).date;
+}
+
+// Social / online reviews carry the platform they were imported from. The union
+// is a superset across verticals; each vertical config supplies its own whitelist.
+export type SocialSource =
+  | 'Google'
+  | 'Trustpilot'
+  | 'Amazon'
+  | 'Facebook'
+  | 'Instagram'
+  | 'Yelp'
+  | 'Tripadvisor'
+  | 'Booking.com'
+  | 'Expedia'
+  | 'Airbnb'
+  | 'OpenTable'
+  | 'DoorDash';
+
+// Default whitelist = clothing / e-commerce retail (the SoleStripe demo).
+export const RETAIL_SOURCES: SocialSource[] = ['Google', 'Trustpilot', 'Amazon', 'Facebook', 'Instagram', 'Yelp'];
+
+export function sourceForChannel(
+  channel: Channel,
+  id: string,
+  pool: SocialSource[] = RETAIL_SOURCES,
+): SocialSource | null {
+  if ((channel !== 'Social' && channel !== 'Review') || pool.length === 0) return null;
+  return pool[(Number(id.slice(1)) || 0) % pool.length];
+}
+export function socialSource(r: Response): SocialSource | null {
+  return sourceForChannel(r.channel, r.id);
+}
+
+export function programSlug(name: string): string {
+  return name
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/(^-|-$)/g, '');
+}

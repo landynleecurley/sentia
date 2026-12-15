@@ -1,49 +1,33 @@
 'use client';
 
 import { useState } from 'react';
-import { Play, Check, RotateCcw, AlertTriangle, Inbox, CircleDot, CheckCircle2 } from 'lucide-react';
+import Link from 'next/link';
+import { Play, Check, RotateCcw, AlertTriangle, Inbox, CircleDot, CheckCircle2, Sparkles, X } from '@/lib/icons';
 import { PageHead } from '@/components/console/PageHead';
-import { Card } from '@/components/console/ui';
-import { RESPONSES, relativeTime, scoreLabel, type Response } from '@/lib/data';
+import { Card, SentimentTag } from '@/components/console/ui';
+import { ReviewMark } from '@/components/console/ReviewMark';
+import { useFocusTrap } from '@/components/console/useFocusTrap';
+import { useVertical } from '@/lib/vertical-context';
+import { relativeTime, scoreLabel } from '@/lib/data';
+import { useCases, type CaseRecord, type CaseStatus } from '@/lib/cases-store';
 
-type Status = 'open' | 'progress' | 'resolved';
-type Priority = 'High' | 'Medium';
-type Case = { id: string; response: Response; priority: Priority; assignee: string; status: Status };
-
-const TEAM = ['M. Reyes', 'J. Chen', 'R. Patel', 'S. Okafor'];
 const initials = (name: string) => name.replace('.', '').split(' ').map((w) => w[0]).join('');
 
-const severe = (r: Response) =>
-  (r.metric === 'NPS' && r.score <= 3) ||
-  (r.metric === 'CSAT' && r.score === 1) ||
-  (r.metric === 'CES' && r.score === 7);
-
-const INITIAL: Case[] = RESPONSES.filter((r) => r.sentiment === 'negative')
-  .slice(0, 15)
-  .map((r, i) => ({
-    id: `C-${4801 + i}`,
-    response: r,
-    priority: severe(r) ? 'High' : 'Medium',
-    assignee: TEAM[i % TEAM.length],
-    status: (i % 3 === 0 ? 'open' : i % 3 === 1 ? 'progress' : 'resolved') as Status,
-  }));
-
-const COLUMNS: { id: Status; label: string; icon: typeof Inbox; dot: string }[] = [
+const COLUMNS: { id: CaseStatus; label: string; icon: typeof Inbox; dot: string }[] = [
   { id: 'open', label: 'Open', icon: Inbox, dot: 'bg-neu' },
   { id: 'progress', label: 'In progress', icon: CircleDot, dot: 'bg-brand' },
   { id: 'resolved', label: 'Resolved', icon: CheckCircle2, dot: 'bg-pos' },
 ];
 
 export default function CasesPage() {
-  const [cases, setCases] = useState<Case[]>(INITIAL);
+  const { cases, move } = useCases();
   const [highOnly, setHighOnly] = useState(false);
-
-  const move = (id: string, status: Status) =>
-    setCases((cs) => cs.map((c) => (c.id === id ? { ...c, status } : c)));
+  const [selId, setSelId] = useState<string | null>(null);
+  const sel = selId ? (cases.find((c) => c.id === selId) ?? null) : null;
 
   const shown = highOnly ? cases.filter((c) => c.priority === 'High') : cases;
-  const count = (s: Status) => cases.filter((c) => c.status === s).length;
-  const overdue = cases.filter((c) => c.status !== 'resolved' && c.response.daysAgo > 4).length;
+  const count = (s: CaseStatus) => shown.filter((c) => c.status === s).length;
+  const overdue = shown.filter((c) => c.status !== 'resolved' && c.response.daysAgo > 4).length;
 
   return (
     <div>
@@ -53,6 +37,7 @@ export default function CasesPage() {
         actions={
           <button
             onClick={() => setHighOnly((v) => !v)}
+            aria-pressed={highOnly}
             className={`rounded-lg border px-3 py-2 text-sm font-medium transition ${
               highOnly ? 'border-brand bg-brand-soft text-brand' : 'hover:bg-black/[0.03]'
             }`}
@@ -92,21 +77,43 @@ export default function CasesPage() {
                   </p>
                 )}
                 {list.map((c) => (
-                  <CaseCard key={c.id} c={c} onMove={move} />
+                  <CaseCard key={c.id} c={c} onMove={move} onOpen={() => setSelId(c.id)} />
                 ))}
               </div>
             </div>
           );
         })}
       </div>
+
+      {sel && <CaseDetail c={sel} onClose={() => setSelId(null)} onMove={move} />}
     </div>
   );
 }
 
-function CaseCard({ c, onMove }: { c: Case; onMove: (id: string, s: Status) => void }) {
+function CaseCard({
+  c,
+  onMove,
+  onOpen,
+}: {
+  c: CaseRecord;
+  onMove: (id: string, s: CaseStatus) => void;
+  onOpen: () => void;
+}) {
   const r = c.response;
   return (
-    <div className="rounded-lg border bg-card p-3 shadow-sm">
+    <div
+      onClick={onOpen}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          onOpen();
+        }
+      }}
+      role="button"
+      tabIndex={0}
+      aria-label={`Open case ${c.id}`}
+      className="cursor-pointer rounded-lg border bg-card p-3 shadow-sm outline-none transition hover:border-brand/50 hover:shadow-md focus-visible:ring-2 focus-visible:ring-brand/40"
+    >
       <div className="flex items-center justify-between">
         <span
           className={`rounded-md px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide ${
@@ -115,7 +122,12 @@ function CaseCard({ c, onMove }: { c: Case; onMove: (id: string, s: Status) => v
         >
           {c.priority}
         </span>
-        <span className="text-[11px] text-subtle">
+        <span className="flex items-center gap-1.5 text-[11px] text-subtle">
+          {c.source === 'reply' && (
+            <span className="inline-flex items-center gap-0.5 rounded bg-brand-soft px-1.5 py-0.5 font-semibold text-brand">
+              <Sparkles className="h-3 w-3" /> AI reply
+            </span>
+          )}
           {c.id} · {relativeTime(r.daysAgo)}
         </span>
       </div>
@@ -130,7 +142,7 @@ function CaseCard({ c, onMove }: { c: Case; onMove: (id: string, s: Status) => v
           </span>
           {c.assignee}
         </span>
-        <div className="flex gap-1">
+        <div className="flex gap-1" onClick={(e) => e.stopPropagation()}>
           {c.status === 'open' && (
             <button
               onClick={() => onMove(c.id, 'progress')}
@@ -156,6 +168,152 @@ function CaseCard({ c, onMove }: { c: Case; onMove: (id: string, s: Status) => v
           )}
         </div>
       </div>
+    </div>
+  );
+}
+
+const STATUS_LABEL: Record<CaseStatus, string> = { open: 'Open', progress: 'In progress', resolved: 'Resolved' };
+
+function CaseDetail({
+  c,
+  onClose,
+  onMove,
+}: {
+  c: CaseRecord;
+  onClose: () => void;
+  onMove: (id: string, s: CaseStatus) => void;
+}) {
+  const r = c.response;
+  const { vertical } = useVertical();
+  const ref = useFocusTrap<HTMLElement>(onClose);
+  const effort = r.sentiment === 'negative' ? 'High' : r.sentiment === 'neutral' ? 'Medium' : 'Low';
+  const intent = r.sentiment === 'negative' ? 'Churn risk' : r.sentiment === 'positive' ? 'Advocate' : 'Neutral';
+
+  return (
+    <div className="fixed inset-0 z-50">
+      <button aria-label="Close" onClick={onClose} className="absolute inset-0 bg-black/40" tabIndex={-1} />
+      <aside
+        ref={ref}
+        role="dialog"
+        aria-modal="true"
+        aria-label={`Case ${c.id}`}
+        className="absolute inset-y-0 right-0 flex w-full max-w-md flex-col bg-card shadow-2xl"
+      >
+        <div className="flex h-16 shrink-0 items-center justify-between border-b px-5">
+          <div className="flex items-center gap-2">
+            <h2 className="font-semibold">Case {c.id}</h2>
+            <span
+              className={`rounded-md px-2 py-0.5 text-[11px] font-bold uppercase ${
+                c.priority === 'High' ? 'bg-neg/10 text-neg-ink' : 'bg-neu/10 text-neu-ink'
+              }`}
+            >
+              {c.priority}
+            </span>
+          </div>
+          <button aria-label="Close" onClick={onClose} className="rounded-lg p-1 hover:bg-black/5">
+            <X className="h-5 w-5" />
+          </button>
+        </div>
+
+        <div className="flex-1 overflow-y-auto p-5">
+          <div className="flex items-center gap-3">
+            <ReviewMark sentiment={r.sentiment} channel={r.channel} id={r.id} sources={vertical.reviewSources} className="h-11 w-11" />
+            <div>
+              <p className="font-medium">{r.customer}</p>
+              <p className="text-xs text-muted">
+                {r.channel} · {r.segment} · {relativeTime(r.daysAgo)}
+              </p>
+            </div>
+          </div>
+
+          <div className="mt-4 flex items-center gap-2">
+            <span className="rounded-lg bg-background px-3 py-1.5 text-sm font-semibold">{scoreLabel(r)}</span>
+            <SentimentTag sentiment={r.sentiment} />
+          </div>
+
+          <blockquote className="mt-4 rounded-xl border bg-background p-4 text-[15px] leading-relaxed">
+            “{r.verbatim}”
+          </blockquote>
+
+          <div className="mt-5">
+            <p className="mb-2 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-muted">
+              <Sparkles className="h-3.5 w-3.5 text-brand" /> AI analysis
+            </p>
+            <div className="grid grid-cols-3 gap-2 text-center">
+              {[
+                { l: 'Sentiment', v: r.sentiment[0].toUpperCase() + r.sentiment.slice(1) },
+                { l: 'Effort', v: effort },
+                { l: 'Intent', v: intent },
+              ].map((x) => (
+                <div key={x.l} className="rounded-lg border p-2.5">
+                  <p className="text-[11px] uppercase tracking-wide text-muted">{x.l}</p>
+                  <p className="mt-0.5 text-sm font-semibold">{x.v}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div className="mt-5">
+            <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted">Themes</p>
+            <div className="flex flex-wrap gap-1.5">
+              {r.themes.map((t) => (
+                <span key={t} className="rounded-md bg-brand-soft px-2.5 py-1 text-xs font-medium text-brand">
+                  {t}
+                </span>
+              ))}
+            </div>
+          </div>
+
+          <div className="mt-5 space-y-2 rounded-xl border p-4 text-sm">
+            {[
+              ['Status', STATUS_LABEL[c.status]],
+              ['Priority', c.priority],
+              ['Assignee', c.assignee],
+              ['Source', c.source === 'reply' ? 'AI reply' : 'Detractor alert'],
+            ].map(([l, v]) => (
+              <div key={l} className="flex justify-between">
+                <span className="text-muted">{l}</span>
+                <span className="font-medium">{v}</span>
+              </div>
+            ))}
+          </div>
+
+          <Link
+            href={`/customers?c=${encodeURIComponent(r.customer)}`}
+            className="mt-4 inline-flex items-center gap-1.5 text-sm font-medium text-brand hover:underline"
+          >
+            View customer profile →
+          </Link>
+        </div>
+
+        <div className="shrink-0 border-t p-4">
+          <div className="flex gap-2">
+            {c.status === 'open' && (
+              <button
+                onClick={() => onMove(c.id, 'progress')}
+                className="flex flex-1 items-center justify-center gap-2 rounded-lg border py-2.5 text-sm font-semibold hover:bg-black/[0.03]"
+              >
+                <Play className="h-4 w-4" /> Start
+              </button>
+            )}
+            {c.status !== 'resolved' ? (
+              <button
+                onClick={() => onMove(c.id, 'resolved')}
+                className="flex flex-[2] items-center justify-center gap-2 rounded-lg bg-brand py-2.5 text-sm font-semibold text-white hover:brightness-110"
+              >
+                <Check className="h-4 w-4" /> Mark resolved
+              </button>
+            ) : (
+              <button
+                onClick={() => onMove(c.id, 'open')}
+                className="flex flex-1 items-center justify-center gap-2 rounded-lg border py-2.5 text-sm font-semibold hover:bg-black/[0.03]"
+              >
+                <RotateCcw className="h-4 w-4" /> Reopen
+              </button>
+            )}
+          </div>
+        </div>
+      </aside>
     </div>
   );
 }

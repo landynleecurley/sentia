@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
-import { Plus, MessagesSquare } from 'lucide-react';
+import Link from 'next/link';
+import { Plus, MessagesSquare } from '@/lib/icons';
 import { PageHead } from '@/components/console/PageHead';
 import { Card } from '@/components/console/ui';
 import { Sparkline } from '@/components/charts';
@@ -11,6 +12,7 @@ import {
   csat,
   ces,
   responseRate,
+  programSlug,
   type Response,
 } from '@/lib/data';
 
@@ -62,9 +64,12 @@ export default function ProgramsPage() {
         title="Programs"
         subtitle="Your survey and always-on listening programs."
         actions={
-          <button className="inline-flex items-center gap-2 rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white transition hover:brightness-110">
+          <Link
+            href="/programs/new"
+            className="inline-flex items-center gap-2 rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white transition hover:brightness-110"
+          >
             <Plus className="h-4 w-4" /> New program
-          </button>
+          </Link>
         }
       />
 
@@ -87,7 +92,8 @@ export default function ProgramsPage() {
 
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         {rows.map((p) => (
-          <Card key={p.name} className="flex flex-col p-5">
+          <Link key={p.name} href={`/programs/${programSlug(p.name)}`} className="block">
+            <Card className="flex h-full flex-col p-5 transition hover:border-brand/60 hover:shadow-sm">
             <div className="flex items-start justify-between">
               <div>
                 <h3 className="font-semibold">{p.name}</h3>
@@ -124,7 +130,8 @@ export default function ProgramsPage() {
                 </span>
               ))}
             </div>
-          </Card>
+            </Card>
+          </Link>
         ))}
       </div>
     </div>
