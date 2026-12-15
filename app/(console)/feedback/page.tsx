@@ -20,6 +20,8 @@ import {
   StickyNote,
   Pencil,
   AlertTriangle,
+  CheckCheck,
+  ExternalLink,
 } from '@/lib/icons';
 import { PageHead } from '@/components/console/PageHead';
 import { Card, SentimentTag } from '@/components/console/ui';
@@ -59,6 +61,7 @@ import {
   type Tone,
 } from '@/lib/reply';
 import { useVertical } from '@/lib/vertical-context';
+import { isPublicChannel, replyDestination, sourceNoun, sourceOf } from '@/lib/sources';
 
 const idn = (r: Response) => Number(r.id.slice(1));
 
@@ -72,6 +75,7 @@ type ActivityEntry = {
   author: string;
   when: string;
   caseId?: string | null;
+  postedOn?: string; // set when the reply was posted off-platform and marked here
 };
 
 type StatusFilter = 'all' | 'new' | 'responded' | 'alerted';
@@ -373,7 +377,7 @@ function FeedbackView({ q }: { q: string }) {
                     <td className="py-3 font-mono text-xs text-muted">{orderNumber(r, vertical.orderPrefix)}</td>
                     <td className="py-3">
                       <span className="inline-flex items-center gap-2">
-                        <ReviewMark sentiment={r.sentiment} channel={r.channel} id={r.id} sources={vertical.reviewSources} className="h-6 w-6" />
+                        <ReviewMark sentiment={r.sentiment} channel={r.channel} program={r.program} id={r.id} sources={vertical.reviewSources} className="h-6 w-6" />
                         <span className="font-semibold">{overallScore(r)}</span>
                       </span>
                     </td>
@@ -595,28 +599,44 @@ function ResponseDetail({
     tone,
     logToCase,
     ai,
+    postedOn,
   }: {
     text: string;
     tone: Tone;
     logToCase: boolean;
     ai: boolean;
+    postedOn?: string;
   }) => {
     const caseId = logToCase ? logReply(r) : null;
+    const author = `Avery Rowe · ${orgName} CX`;
+    // Marking stores who and when, so the case can be resolved with an audit trail.
+    const when = postedOn
+      ? `${new Intl.DateTimeFormat('en-US', {
+          timeZone: 'America/Los_Angeles',
+          month: 'short',
+          day: 'numeric',
+          hour: 'numeric',
+          minute: '2-digit',
+        }).format(new Date())} PT`
+      : 'just now';
     onReplied({
       id: 0, // replaced by parent
       kind: 'reply',
       tone: ai ? tone : undefined,
       body: text,
-      author: `Avery Rowe · ${orgName} CX`,
-      when: 'just now',
+      author,
+      when,
       caseId,
+      postedOn,
     });
     setSending(false);
     setResponding(false);
     setBanner(
-      `Loop closed — reply sent to ${r.customer.split(' ')[0]} on ${r.channel}${
-        caseId ? ` · logged to case ${caseId}` : ''
-      }.`,
+      postedOn
+        ? `Marked as replied on ${postedOn} by Avery Rowe, ${when}${caseId ? ` · logged to case ${caseId}` : ''}.`
+        : `Loop closed — reply sent to ${r.customer.split(' ')[0]} on ${r.channel}${
+            caseId ? ` · logged to case ${caseId}` : ''
+          }.`,
     );
   };
 
@@ -655,7 +675,7 @@ function ResponseDetail({
           <div className="flex items-start gap-4">
             <div className="flex flex-col items-center">
               <div className="flex items-center gap-1.5">
-                <ReviewMark sentiment={r.sentiment} channel={r.channel} id={r.id} sources={vertical.reviewSources} className="h-9 w-9" />
+                <ReviewMark sentiment={r.sentiment} channel={r.channel} program={r.program} id={r.id} sources={vertical.reviewSources} ring="neutral" className="h-9 w-9" />
                 <span className="text-lg font-semibold">
                   {overallScore(r)}
                   <span className="text-sm font-normal text-muted">/10</span>
@@ -892,7 +912,9 @@ function ActivityRow({ entry: e, property }: { entry: ActivityEntry; property: {
         <CornerUpLeft className="h-4 w-4" />
       </span>
       <div className="min-w-0 flex-1">
-        <p className="text-sm font-semibold">Reply Sent{e.tone ? ` · ${e.tone}` : ''} — Thank You</p>
+        <p className="text-sm font-semibold">
+          {e.postedOn ? `Marked as replied on ${e.postedOn}` : `Reply Sent${e.tone ? ` · ${e.tone}` : ''} — Thank You`}
+        </p>
         <p className="text-xs text-muted">
           {e.when} · {e.author}
           {e.caseId ? (
@@ -904,9 +926,13 @@ function ActivityRow({ entry: e, property }: { entry: ActivityEntry; property: {
             </>
           ) : null}
         </p>
-        <p className="mt-2 text-sm">
-          <span className="text-muted">Subject:</span> Re: your recent stay — {property.name}
-        </p>
+        {e.postedOn ? (
+          <p className="mt-2 text-sm text-muted">Posted publicly:</p>
+        ) : (
+          <p className="mt-2 text-sm">
+            <span className="text-muted">Subject:</span> Re: your recent stay — {property.name}
+          </p>
+        )}
         <p className="mt-1 whitespace-pre-line text-sm leading-relaxed text-brand">{e.body}</p>
       </div>
     </div>
@@ -924,7 +950,7 @@ function ReplyComposer({
   onSendingChange,
 }: {
   response: Response;
-  onSend: (args: { text: string; tone: Tone; logToCase: boolean; ai: boolean }) => void;
+  onSend: (args: { text: string; tone: Tone; logToCase: boolean; ai: boolean; postedOn?: string }) => void;
   onCancel: () => void;
   onSendingChange: (sending: boolean) => void;
 }) {
@@ -934,6 +960,12 @@ function ReplyComposer({
   const [variant, setVariant] = useState(0);
   const [generated, setGenerated] = useState(false);
   const gen = useMemo(() => draftReply(r, voice, tone, variant), [r, voice, tone, variant]);
+  // Social and Review replies are posted on the platform, not sent from Sentia.
+  const offPlatform = isPublicChannel(r.channel);
+  const source = sourceOf(r, vertical.reviewSources);
+  const dest = replyDestination(source, r.id);
+  const where =
+    source === 'App store' ? 'the app store' : (source ?? (r.channel === 'Social' ? 'the social network' : 'the review site'));
   const conflicts = gen.appliedVoice.avoided.filter((p) => r.verbatim.toLowerCase().includes(p.toLowerCase()));
 
   const [text, setText] = useState('');
@@ -1049,7 +1081,8 @@ function ReplyComposer({
   const send = () => {
     setStage('sending');
     onSendingChange(true);
-    timeoutRef.current = window.setTimeout(() => onSend({ text, tone, logToCase, ai: generated }), 650);
+    const postedOn = offPlatform ? where : undefined;
+    timeoutRef.current = window.setTimeout(() => onSend({ text, tone, logToCase, ai: generated, postedOn }), 650);
   };
 
   const first = r.customer.split(' ')[0];
@@ -1130,7 +1163,7 @@ function ReplyComposer({
                     style={{ animationDelay: `${i * 90}ms` }}
                   >
                     <div className="flex items-start gap-2">
-                      <ReviewMark sentiment={c.sentiment} channel={c.channel} id={c.id} sources={vertical.reviewSources} className="h-7 w-7" />
+                      <ReviewMark sentiment={c.sentiment} channel={c.channel} program={c.program} id={c.id} sources={vertical.reviewSources} className="h-7 w-7" />
                       <div className="min-w-0 flex-1">
                         <p className="line-clamp-2 text-[13px]">“{c.verbatim}”</p>
                         <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px] text-muted">
@@ -1292,7 +1325,7 @@ function ReplyComposer({
         {stage === 'confirm' ? (
           <div className="space-y-3">
             <p className="text-sm font-medium">
-              Send reply to {first} via {r.channel}?
+              {offPlatform ? `Mark this ${sourceNoun(source, r.channel)} as replied?` : `Send reply to ${first} via ${r.channel}?`}
             </p>
             <label className="flex cursor-pointer items-center gap-2 text-sm text-muted">
               <input
@@ -1304,7 +1337,9 @@ function ReplyComposer({
               Log to a case and mark it resolved
             </label>
             <p className="text-[11px] leading-relaxed text-muted">
-              Replies are reviewed by you before they leave Sentia — we never auto-send.
+              {offPlatform
+                ? `Do this after you’ve posted the reply on ${where}. Sentia records who marked it and when.`
+                : 'Replies are reviewed by you before they leave Sentia — we never auto-send.'}
             </p>
             <div className="flex gap-2">
               <button onClick={() => setStage('compose')} className="flex-1 rounded-lg border bg-card py-2.5 text-sm font-semibold hover:bg-black/[0.03]">
@@ -1314,7 +1349,66 @@ function ReplyComposer({
                 onClick={send}
                 className="flex flex-[2] items-center justify-center gap-2 rounded-lg bg-brand py-2.5 text-sm font-semibold text-white hover:brightness-110"
               >
-                <Send className="h-4 w-4" /> Send
+                {offPlatform ? (
+                  <>
+                    <CheckCheck className="h-4 w-4" /> Mark as replied
+                  </>
+                ) : (
+                  <>
+                    <Send className="h-4 w-4" /> Send
+                  </>
+                )}
+              </button>
+            </div>
+          </div>
+        ) : offPlatform ? (
+          <div className="space-y-2.5">
+            <p className="text-xs text-muted">
+              Replies on {where} are public and can’t be sent from Sentia. Copy the reply, post it there, then
+              mark it as replied.
+            </p>
+            <div className="flex flex-wrap gap-2">
+              <button
+                onClick={onCancel}
+                disabled={stage === 'sending'}
+                className="rounded-lg border bg-card px-4 py-2.5 text-sm font-semibold hover:bg-black/[0.03] disabled:opacity-50"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={copy}
+                disabled={!canSend || stage === 'sending'}
+                className="flex items-center justify-center gap-1.5 rounded-lg border bg-card px-4 py-2.5 text-sm font-semibold hover:bg-black/[0.03] disabled:opacity-50"
+              >
+                {copied ? <Check className="h-4 w-4 text-pos-ink" /> : <Copy className="h-4 w-4" />}
+                {copied ? 'Copied' : 'Copy reply'}
+              </button>
+              {dest && (
+                <a
+                  href={dest.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex items-center justify-center gap-1.5 rounded-lg border bg-card px-4 py-2.5 text-sm font-semibold hover:bg-black/[0.03]"
+                >
+                  <ExternalLink className="h-4 w-4" /> Open in {dest.name}
+                  <span className="sr-only">(opens in a new tab)</span>
+                </a>
+              )}
+              <button
+                onClick={() => setStage('confirm')}
+                disabled={!canSend || stage === 'sending'}
+                aria-busy={stage === 'sending'}
+                className="flex flex-1 items-center justify-center gap-2 rounded-lg bg-brand px-4 py-2.5 text-sm font-semibold text-white transition hover:brightness-110 disabled:opacity-60"
+              >
+                {stage === 'sending' ? (
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin" /> Saving…
+                  </>
+                ) : (
+                  <>
+                    <CheckCheck className="h-4 w-4" /> Mark as replied
+                  </>
+                )}
               </button>
             </div>
           </div>

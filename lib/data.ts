@@ -608,18 +608,6 @@ export type SocialSource =
 // Default whitelist = clothing / e-commerce retail (the SoleStripe demo).
 export const RETAIL_SOURCES: SocialSource[] = ['Google', 'Trustpilot', 'Amazon', 'Facebook', 'Instagram', 'Yelp'];
 
-export function sourceForChannel(
-  channel: Channel,
-  id: string,
-  pool: SocialSource[] = RETAIL_SOURCES,
-): SocialSource | null {
-  if ((channel !== 'Social' && channel !== 'Review') || pool.length === 0) return null;
-  return pool[(Number(id.slice(1)) || 0) % pool.length];
-}
-export function socialSource(r: Response): SocialSource | null {
-  return sourceForChannel(r.channel, r.id);
-}
-
 export function programSlug(name: string): string {
   return name
     .toLowerCase()

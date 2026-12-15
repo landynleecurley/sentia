@@ -10,6 +10,7 @@ export {
   LuBuilding2 as Building2,
   LuCalendarRange as CalendarRange,
   LuCheck as Check,
+  LuCheckCheck as CheckCheck,
   LuCircleCheckBig as CheckCircle2,
   LuChevronDown as ChevronDown,
   LuChevronRight as ChevronRight,
