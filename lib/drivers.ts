@@ -3,6 +3,7 @@
 // All derived deterministically from the seeded RESPONSES.
 
 import { RESPONSES, THEMES, overallScore } from './data';
+import { revenueAtRiskByTheme } from './risk';
 
 const r1 = (n: number) => Math.round(n * 10) / 10;
 
@@ -15,12 +16,13 @@ export type Driver = {
   impact: number; // avgWith − avgWithout (negative = drags score down)
   sentiment: number; // net −100..100
   negShare: number;
-  revenueExposure: number; // $ tied to negative mentions
+  revenueExposure: number; // probability-weighted revenue at risk attributed to this theme
   priority: number;
 };
 
 export function drivers(): Driver[] {
   const N = RESPONSES.length || 1;
+  const exposure = revenueAtRiskByTheme();
   return THEMES.map((theme) => {
     const withT = RESPONSES.filter((r) => r.themes.includes(theme));
     const without = RESPONSES.filter((r) => !r.themes.includes(theme));
@@ -39,7 +41,7 @@ export function drivers(): Driver[] {
       impact,
       sentiment: count ? Math.round(((pos - neg) / count) * 100) : 0,
       negShare: count ? Math.round((neg / count) * 100) : 0,
-      revenueExposure: neg * 12000,
+      revenueExposure: Math.round((exposure.get(theme) ?? 0) / 1000) * 1000,
       priority: Math.round(Math.abs(impact) * Math.sqrt(count) * 10),
     };
   }).sort((a, b) => a.impact - b.impact); // most negative impact first

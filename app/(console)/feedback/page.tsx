@@ -19,6 +19,7 @@ import {
   Lock,
   StickyNote,
   Pencil,
+  AlertTriangle,
 } from '@/lib/icons';
 import { PageHead } from '@/components/console/PageHead';
 import { Card, SentimentTag } from '@/components/console/ui';
@@ -28,6 +29,7 @@ import { useCases } from '@/lib/cases-store';
 import {
   RESPONSES,
   minutesOfDay,
+  TIME_ZONE_LABEL,
   scoreLabel,
   relativeTime,
   guestName,
@@ -98,6 +100,8 @@ function FeedbackWithQuery() {
 }
 
 function FeedbackView({ q }: { q: string }) {
+  const { cases } = useCases();
+  const caseByResponse = useMemo(() => new Map(cases.map((c) => [c.response.id, c.id])), [cases]);
   const { vertical, orgName } = useVertical();
   const [status, setStatus] = useState<StatusFilter>('all');
   const [tag, setTag] = useState<'all' | 'starred'>('all');
@@ -305,7 +309,7 @@ function FeedbackView({ q }: { q: string }) {
               <th scope="col" className="py-3 font-medium">{vertical.labels.orderNoun} #</th>
               <SortableTh label="Overall Score" active={sortKey === 'overall'} desc={sortDesc} onClick={() => setSort('overall')} indicator={sortIndicator('overall')} />
               <th scope="col" className="py-3 font-medium">{vertical.labels.customer}</th>
-              <SortableTh label="Received" active={sortKey === 'date'} desc={sortDesc} onClick={() => setSort('date')} indicator={sortIndicator('date')} />
+              <SortableTh label={`Received (${TIME_ZONE_LABEL})`} active={sortKey === 'date'} desc={sortDesc} onClick={() => setSort('date')} indicator={sortIndicator('date')} />
               <SortableTh label="Overall Service" active={sortKey === 'service'} desc={sortDesc} onClick={() => setSort('service')} indicator={sortIndicator('service')} />
               <th scope="col" className="py-3 font-medium">Comments</th>
               <th scope="col" className="py-3 font-medium">Alert</th>
@@ -391,9 +395,20 @@ function FeedbackView({ q }: { q: string }) {
                           <Lock className="h-3 w-3" /> CLOSED
                         </span>
                       ) : alertState === 'open' ? (
-                        <span className="inline-flex items-center gap-1 rounded-md bg-neg/10 px-2 py-1 text-[11px] font-semibold text-neg-ink">
-                          <Bell className="h-3 w-3" /> OPEN
-                        </span>
+                        caseByResponse.has(r.id) ? (
+                          <Link
+                            href="/cases"
+                            onClick={(e) => e.stopPropagation()}
+                            title="Open the linked case on the cases board"
+                            className="inline-flex items-center gap-1 rounded-md bg-neg/10 px-2 py-1 text-[11px] font-semibold text-neg-ink hover:underline"
+                          >
+                            <Bell className="h-3 w-3" /> OPEN · {caseByResponse.get(r.id)}
+                          </Link>
+                        ) : (
+                          <span className="inline-flex items-center gap-1 rounded-md bg-neg/10 px-2 py-1 text-[11px] font-semibold text-neg-ink">
+                            <Bell className="h-3 w-3" /> OPEN
+                          </span>
+                        )
                       ) : (
                         <span className="text-subtle">—</span>
                       )}
@@ -919,6 +934,7 @@ function ReplyComposer({
   const [variant, setVariant] = useState(0);
   const [generated, setGenerated] = useState(false);
   const gen = useMemo(() => draftReply(r, voice, tone, variant), [r, voice, tone, variant]);
+  const conflicts = gen.appliedVoice.avoided.filter((p) => r.verbatim.toLowerCase().includes(p.toLowerCase()));
 
   const [text, setText] = useState('');
   const [dirty, setDirty] = useState(false);
@@ -1148,6 +1164,16 @@ function ReplyComposer({
             </div>
           )}
         </div>
+      )}
+
+      {conflicts.length > 0 && (
+        <p className="mt-3 flex items-start gap-2 rounded-lg border border-neu/30 bg-neu/10 px-3 py-2 text-xs text-neu-ink">
+          <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+          <span>
+            This customer mentions {conflicts.map((c) => `“${c}”`).join(', ')}, which your brand voice never says. The
+            draft avoids {conflicts.length === 1 ? 'it' : 'them'}, so check the reply still answers what they asked.
+          </span>
+        </p>
       )}
 
       {/* Draft / your reply */}

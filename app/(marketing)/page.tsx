@@ -44,7 +44,7 @@ const THEMES = themeStats(LAST_30)
 
 const STATS = [
   { n: RESPONSES.length.toLocaleString(), l: 'sample responses over 90 days' },
-  { n: '13', l: 'working screens' },
+  { n: '11', l: 'app sections, plus a survey builder' },
   { n: String(ALL_CHANNELS.length), l: 'feedback channels' },
   { n: '0', l: 'API calls: every page is static' },
 ];

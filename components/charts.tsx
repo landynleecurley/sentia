@@ -1,13 +1,19 @@
-// Lightweight, dependency-free SVG charts.
+// Lightweight, dependency-free SVG charts. Charts that carry data a reader needs
+// expose it as role="img" + aria-label; decorative ones stay aria-hidden.
+
+const a11y = (label?: string) => (label ? { role: 'img' as const, 'aria-label': label } : { 'aria-hidden': true });
+const signed = (v: number) => (v > 0 ? `+${v}` : `${v}`);
 
 export function Sparkline({
   values,
   color = 'var(--brand)',
   className = 'h-8 w-full',
+  label,
 }: {
   values: number[];
   color?: string;
   className?: string;
+  label?: string;
 }) {
   const w = 100;
   const h = 30;
@@ -18,7 +24,7 @@ export function Sparkline({
     .map((v, i) => `${(i / (values.length - 1 || 1)) * w},${h - ((v - min) / range) * (h - 6) - 3}`)
     .join(' ');
   return (
-    <svg viewBox={`0 0 ${w} ${h}`} className={className} preserveAspectRatio="none" aria-hidden>
+    <svg viewBox={`0 0 ${w} ${h}`} className={className} preserveAspectRatio="none" {...a11y(label)}>
       <polyline
         points={pts}
         fill="none"
@@ -36,10 +42,12 @@ export function AreaLine({
   data,
   color = 'var(--brand)',
   height = 200,
+  label = 'Trend',
 }: {
   data: { label: string; value: number }[];
   color?: string;
   height?: number;
+  label?: string;
 }) {
   const W = 640;
   const H = 200;
@@ -56,7 +64,12 @@ export function AreaLine({
 
   return (
     <div>
-      <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" style={{ width: '100%', height }} aria-hidden>
+      <svg
+        viewBox={`0 0 ${W} ${H}`}
+        preserveAspectRatio="none"
+        style={{ width: '100%', height }}
+        {...a11y(`${label}: ${data.map((d) => `${d.label} ${d.value}`).join(', ')}`)}
+      >
         <defs>
           <linearGradient id="area-grad" x1="0" y1="0" x2="0" y2="1">
             <stop offset="0" stopColor={color} stopOpacity="0.22" />
@@ -93,12 +106,14 @@ export function Donut({
   thickness = 20,
   centerLabel,
   centerValue,
+  label,
 }: {
   segments: { value: number; color: string }[];
   size?: number;
   thickness?: number;
   centerLabel?: string;
   centerValue?: string;
+  label?: string;
 }) {
   const r = (size - thickness) / 2;
   const c = size / 2;
@@ -107,7 +122,7 @@ export function Donut({
   const lens = segments.map((s) => (s.value / total) * circ);
   const offsets = lens.map((_, i) => lens.slice(0, i).reduce((a, b) => a + b, 0));
   return (
-    <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} aria-hidden>
+    <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} {...a11y(label)}>
       <circle cx={c} cy={c} r={r} fill="none" stroke="var(--line)" strokeWidth={thickness} />
       {segments.map((s, i) => {
         const len = lens[i];
@@ -152,7 +167,7 @@ export function Gauge({ value, size = 180 }: { value: number; size?: number }) {
   const f = Math.max(0, Math.min(1, (value + 100) / 200));
   const color = value >= 50 ? 'var(--pos)' : value >= 0 ? 'var(--brand)' : 'var(--neg)';
   return (
-    <svg width={size} height={H} viewBox={`0 0 ${size} ${H}`} aria-hidden>
+    <svg width={size} height={H} viewBox={`0 0 ${size} ${H}`} role="img" aria-label={`Net Promoter Score ${signed(value)}, on a scale from −100 to +100`}>
       <path d={track} fill="none" stroke="var(--line)" strokeWidth="14" strokeLinecap="round" />
       <path
         d={track}

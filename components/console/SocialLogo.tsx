@@ -36,8 +36,8 @@ export function SocialLogo({ source, className = 'h-4 w-4' }: { source: SocialSo
     return <l.Icon className={className} color={l.color || undefined} title={`${source} review`} aria-label={`${source} review`} />;
   }
   return (
-    <span className={`grid place-items-center ${className}`} title={`${source} review`} aria-label={`${source} review`}>
-      <span className="text-[10px] font-extrabold leading-none" style={{ color: l.color }}>
+    <span role="img" className={`grid place-items-center ${className}`} title={`${source} review`} aria-label={`${source} review`}>
+      <span aria-hidden className="text-[10px] font-extrabold leading-none" style={{ color: l.color }}>
         {l.mono}
       </span>
     </span>

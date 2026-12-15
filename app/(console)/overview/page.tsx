@@ -62,12 +62,18 @@ export default function OverviewPage() {
   const maxTheme = Math.max(...themes.map((t) => t.count), 1);
   const maxChan = Math.max(...channels.map((c) => c.count), 1);
   const r1 = (x: number) => Math.round(x * 10) / 10;
+  const n = {
+    NPS: cur.filter((r) => r.metric === 'NPS').length,
+    CSAT: cur.filter((r) => r.metric === 'CSAT').length,
+    CES: cur.filter((r) => r.metric === 'CES').length,
+  };
+  const scope = `Last ${range} days · ${segment === 'All' ? 'all segments' : segment}`;
 
   return (
     <div>
       <PageHead
         title="Experience Overview"
-        subtitle="Your key CX signals at a glance."
+        subtitle={`${scope} · ${cur.length.toLocaleString()} responses`}
         actions={
           <>
             <div className="flex rounded-lg border bg-card p-0.5">
@@ -107,28 +113,36 @@ export default function OverviewPage() {
           <div className="mt-1 grid place-items-center">
             <Gauge value={npsNow} size={168} />
           </div>
+          <SampleNote n={n.NPS} />
         </Card>
 
-        <Kpi label="CSAT" value={csatNow.toFixed(1)} unit="/5" delta={r1(csatNow - csat(prev))} color="var(--brand)" series={bucket(cur, csat)} />
-        <Kpi label="Customer Effort" value={cesNow.toFixed(1)} unit="/7" delta={r1(cesNow - ces(prev))} invert color="var(--neu)" series={bucket(cur, ces)} />
+        <Kpi label="CSAT" value={csatNow.toFixed(1)} unit="/5" delta={r1(csatNow - csat(prev))} color="var(--brand)" series={bucket(cur, csat)} sample={n.CSAT} />
+        <Kpi
+          label="Customer Effort"
+          value={cesNow.toFixed(1)}
+          unit="/7"
+          delta={r1(cesNow - ces(prev))}
+          invert
+          color="var(--neu)"
+          series={bucket(cur, ces)}
+          sample={n.CES}
+          footer="Lower is better"
+        />
         <Kpi
           label="Responses"
           value={cur.length.toLocaleString()}
           delta={cur.length - prev.length}
           color="var(--pos)"
           series={bucket(cur, (b) => b.length)}
-          footer={`${rate}% response rate`}
+          footer={`${rate}% response rate · vs prior ${range} days`}
         />
       </div>
 
       {/* Benchmarks */}
       <Benchmarks
         scores={{ NPS: npsNow, CSAT: csatNow, CES: cesNow }}
-        counts={{
-          NPS: cur.filter((r) => r.metric === 'NPS').length,
-          CSAT: cur.filter((r) => r.metric === 'CSAT').length,
-          CES: cur.filter((r) => r.metric === 'CES').length,
-        }}
+        counts={n}
+        scope={scope}
       />
 
       {/* Charts row */}
@@ -144,7 +158,7 @@ export default function OverviewPage() {
             </span>
           </div>
           <div className="mt-4">
-            <AreaLine data={trend} color="var(--brand)" height={210} />
+            <AreaLine data={trend} color="var(--brand)" height={210} label={`NPS trend, last ${range} days`} />
           </div>
         </Card>
 
@@ -182,7 +196,10 @@ export default function OverviewPage() {
       <div className="mt-4 grid gap-4 lg:grid-cols-2">
         <Card className="p-5">
           <div className="flex items-center justify-between">
-            <h3 className="font-semibold">Top themes</h3>
+            <div>
+              <h3 className="font-semibold">Top themes</h3>
+              <p className="text-xs text-muted">Mentions and net sentiment, last {range} days</p>
+            </div>
             <Link href="/themes" className="text-sm font-medium text-brand hover:underline">
               View all
             </Link>
@@ -195,6 +212,7 @@ export default function OverviewPage() {
                   <span className="text-muted">
                     {t.count} · {t.sentiment > 0 ? '+' : ''}
                     {t.sentiment} sentiment
+                    {t.count < LOW_SAMPLE && <span title="Fewer than 30 mentions: treat with caution"> · low n</span>}
                   </span>
                 </div>
                 <div className="mt-1 h-2 overflow-hidden rounded-full bg-line">
@@ -212,6 +230,7 @@ export default function OverviewPage() {
 
         <Card className="p-5">
           <h3 className="font-semibold">Feedback by channel</h3>
+          <p className="text-xs text-muted">Responses, last {range} days</p>
           <div className="mt-4 space-y-2.5">
             {channels.map((c) => (
               <div key={c.channel} className="flex items-center gap-3">
@@ -270,9 +289,11 @@ export default function OverviewPage() {
 function Benchmarks({
   scores,
   counts,
+  scope,
 }: {
   scores: Record<'NPS' | 'CSAT' | 'CES', number>;
   counts: Record<'NPS' | 'CSAT' | 'CES', number>;
+  scope: string;
 }) {
   const { vertical } = useVertical();
   return (
@@ -283,7 +304,9 @@ function Benchmarks({
         </span>
         <div>
           <h3 className="font-semibold">How you compare</h3>
-          <p className="text-xs text-muted">Benchmarked against the {vertical.benchmarkCohort} cohort</p>
+          <p className="text-xs text-muted">
+            Benchmarked against the {vertical.benchmarkCohort} cohort · {scope}
+          </p>
         </div>
       </div>
       <div className="mt-5 grid gap-x-8 gap-y-6 lg:grid-cols-3">
@@ -342,6 +365,11 @@ function Benchmarks({
                 <span className="font-medium text-foreground">{ordinal(percentile(m, v))} pct</span>
                 <span>Top {m.fmt(m.top)}</span>
               </div>
+              <p className="mt-1 text-[11px] text-muted">
+                n = {counts[m.key]}
+                {m.key === 'CES' && ' · lower is better'}
+                {counts[m.key] < LOW_SAMPLE && ' · low sample, percentile is indicative'}
+              </p>
             </div>
           );
         })}
@@ -359,6 +387,7 @@ function Kpi({
   color,
   series,
   footer,
+  sample,
 }: {
   label: string;
   value: string;
@@ -368,6 +397,7 @@ function Kpi({
   color: string;
   series: number[];
   footer?: string;
+  sample?: number;
 }) {
   return (
     <Card className="flex flex-col p-5">
@@ -381,6 +411,21 @@ function Kpi({
       </div>
       <Sparkline values={series} color={color} className="mt-auto h-10 w-full pt-3" />
       {footer && <p className="mt-2 text-xs text-muted">{footer}</p>}
+      {sample !== undefined && <SampleNote n={sample} />}
     </Card>
+  );
+}
+
+// Fewer responses than this and a score swings too much to read on its own.
+const LOW_SAMPLE = 30;
+
+function SampleNote({ n }: { n: number }) {
+  return (
+    <p className="mt-1 text-xs text-muted">
+      n = {n.toLocaleString()}
+      {n < LOW_SAMPLE && (
+        <span className="ml-1.5 rounded bg-neu/10 px-1.5 py-0.5 text-[11px] font-semibold text-neu-ink">Low sample</span>
+      )}
+    </p>
   );
 }
