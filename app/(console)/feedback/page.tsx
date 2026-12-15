@@ -26,6 +26,7 @@ import {
 import { PageHead } from '@/components/console/PageHead';
 import { Card, SentimentTag } from '@/components/console/ui';
 import { ReviewMark } from '@/components/console/ReviewMark';
+import { ScoreFace } from '@/components/console/ScoreFace';
 import { useFocusTrap } from '@/components/console/useFocusTrap';
 import { useCases } from '@/lib/cases-store';
 import {
@@ -377,12 +378,17 @@ function FeedbackView({ q }: { q: string }) {
                     <td className="py-3 font-mono text-xs text-muted">{orderNumber(r, vertical.orderPrefix)}</td>
                     <td className="py-3">
                       <span className="inline-flex items-center gap-2">
-                        <ReviewMark sentiment={r.sentiment} channel={r.channel} program={r.program} id={r.id} sources={vertical.reviewSources} className="h-6 w-6" />
+                        <ScoreFace sentiment={r.sentiment} className="h-6 w-6" />
                         <span className="font-semibold">{overallScore(r)}</span>
                       </span>
                     </td>
                     <td className="py-3">
-                      <span className={unread ? 'font-semibold' : 'font-medium text-foreground'}>{guestName(r)}</span>
+                      <span className="inline-flex items-center gap-1.5">
+                        <span className={unread ? 'font-semibold' : 'font-medium text-foreground'}>{guestName(r)}</span>
+                        {isPublicChannel(r.channel) && (
+                          <ReviewMark sentiment={r.sentiment} channel={r.channel} program={r.program} id={r.id} sources={vertical.reviewSources} ring="neutral" className="h-5 w-5" />
+                        )}
+                      </span>
                     </td>
                     <td className="py-3 text-muted">{responseDateTime(r).dateTime}</td>
                     <td className="py-3 font-medium">{svc ?? <span className="text-subtle">—</span>}</td>
