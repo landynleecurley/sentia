@@ -13,6 +13,9 @@ export default function ConsoleLayout({ children }: { children: React.ReactNode 
     <VerticalProvider>
     <CasesProvider>
       <div className="min-h-screen bg-background">
+        <a href="#main" className="skip-link">
+          Skip to content
+        </a>
         {/* Desktop sidebar */}
         <aside className="fixed inset-y-0 left-0 z-40 hidden w-60 lg:block">
           <Sidebar />
@@ -40,7 +43,9 @@ export default function ConsoleLayout({ children }: { children: React.ReactNode 
 
         <div className="lg:pl-60">
           <Topbar onMenu={() => setOpen(true)} />
-          <main className="p-4 sm:p-6">{children}</main>
+          <main id="main" tabIndex={-1} className="p-4 outline-none sm:p-6">
+            {children}
+          </main>
         </div>
       </div>
     </CasesProvider>

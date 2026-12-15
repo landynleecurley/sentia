@@ -36,6 +36,8 @@ export default function JourneyPage() {
   const journeyScore = Math.round((stages.reduce((s, x) => s + x.score * x.count, 0) / (total || 1)) * 10) / 10;
   const strongest = [...stages].sort((a, b) => b.score - a.score)[0];
   const friction = [...stages].sort((a, b) => a.score - b.score)[0];
+  const spread = Math.round((strongest.score - friction.score) * 10) / 10;
+  const close = spread < 0.5;
 
   const [selKey, setSelKey] = useState(friction.key);
   // The vertical (and thus its stage keys) can change; fall back to the friction
@@ -56,7 +58,7 @@ export default function JourneyPage() {
     <div>
       <PageHead
         title="Journey Analytics"
-        subtitle="Experience health across the customer journey — where you delight, and where friction builds."
+        subtitle={`Experience health across the customer journey, last ${range} days. Each response sits in one stage, by its main theme.`}
         actions={
           <>
             <div className="flex rounded-lg border bg-card p-0.5">
@@ -106,7 +108,9 @@ export default function JourneyPage() {
           </span>
           <div>
             <p className="font-semibold">{strongest.label}</p>
-            <p className="text-xs text-muted">Strongest stage · {strongest.score}/10</p>
+            <p className="text-xs text-muted">
+              Strongest stage · {strongest.score}/10{close && ` · only ${spread} pts above the weakest`}
+            </p>
           </div>
         </Card>
         <Card className="flex items-center gap-3 p-4">
@@ -115,10 +119,17 @@ export default function JourneyPage() {
           </span>
           <div>
             <p className="font-semibold">{friction.label}</p>
-            <p className="text-xs text-muted">Biggest friction · {friction.score}/10</p>
+            <p className="text-xs text-muted">
+              {close ? 'Lowest-scoring stage' : 'Biggest friction'} · {friction.score}/10
+            </p>
           </div>
         </Card>
       </div>
+      <p className="mb-4 text-xs text-muted">
+        Scores average every survey on a 0–10 scale, so the NPS-style figure per stage counts all surveys and
+        differs from the NPS-survey score on Overview. Healthy: average 7.5+ and under 15% negative. Watch: 6+ and
+        under 30% negative. At risk: below that.
+      </p>
 
       {/* Journey ribbon */}
       <Card className="mb-4 overflow-x-auto p-4">
@@ -155,7 +166,7 @@ export default function JourneyPage() {
                   <div className="mt-2 flex items-center justify-between text-[11px] text-muted">
                     <span>{s.count} responses</span>
                     <span className={s.nps >= 0 ? 'text-pos-ink' : 'text-neg-ink'}>
-                      NPS {s.nps > 0 ? `+${s.nps}` : s.nps}
+                      NPS-style {s.nps > 0 ? `+${s.nps}` : s.nps}
                     </span>
                   </div>
                   {isFriction && (

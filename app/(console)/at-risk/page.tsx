@@ -9,6 +9,7 @@ import {
   Activity,
   ArrowUp,
   ArrowDown,
+  ArrowRight,
   Sparkles,
 } from '@/lib/icons';
 import { PageHead } from '@/components/console/PageHead';
@@ -16,10 +17,12 @@ import { Card } from '@/components/console/ui';
 import { Donut, AreaLine } from '@/components/charts';
 import { ReviewMark } from '@/components/console/ReviewMark';
 import { relativeTime } from '@/lib/data';
-import { atRiskAccounts, riskDrivers, riskTrend, type RiskTier } from '@/lib/risk';
+import { atRiskAccounts, revenueAtRisk, riskDrivers, riskTrend, type RiskTier } from '@/lib/risk';
 import { useVertical } from '@/lib/vertical-context';
 
 const money = (n: number) => (n >= 1_000_000 ? `$${(n / 1_000_000).toFixed(2)}M` : `$${Math.round(n / 1000)}K`);
+
+const PAGE_SIZE = 20;
 
 const TIER: Record<RiskTier, { chip: string; bar: string; dot: string }> = {
   Critical: { chip: 'bg-neg/10 text-neg-ink', bar: 'bg-neg', dot: 'var(--neg)' },
@@ -33,14 +36,18 @@ export default function AtRiskPage() {
   const drivers = useMemo(() => riskDrivers(accounts), [accounts]);
   const trend = useMemo(() => riskTrend(accounts), [accounts]);
   const [tier, setTier] = useState<'all' | RiskTier>('all');
+  const [page, setPage] = useState(0);
 
   const critical = accounts.filter((a) => a.tier === 'Critical').length;
   const high = accounts.filter((a) => a.tier === 'High').length;
   const medium = accounts.filter((a) => a.tier === 'Medium').length;
-  const revenue = accounts.reduce((s, a) => s + a.arr, 0);
+  const revenue = revenueAtRisk(accounts);
+  const totalArr = accounts.reduce((s, a) => s + a.arr, 0);
   const avgRisk = Math.round(accounts.reduce((s, a) => s + a.risk, 0) / (accounts.length || 1));
 
-  const rows = tier === 'all' ? accounts : accounts.filter((a) => a.tier === tier);
+  const filtered = tier === 'all' ? accounts : accounts.filter((a) => a.tier === tier);
+  const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const rows = filtered.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE);
   const maxDriver = Math.max(...drivers.map((d) => d.count), 1);
 
   const TIERS: ('all' | RiskTier)[] = ['all', 'Critical', 'High', 'Medium'];
@@ -49,7 +56,7 @@ export default function AtRiskPage() {
     <div>
       <PageHead
         title="Predictive at-risk"
-        subtitle="Accounts the model flags as likely to churn — with the drivers behind each and the play to save them."
+        subtitle="Accounts the model flags as likely to churn, with the drivers behind each and the play to save them. Scores combine every response a customer sent in the last 90 days, weighted toward recent ones."
       />
 
       {/* Summary */}
@@ -69,7 +76,9 @@ export default function AtRiskPage() {
           </span>
           <div>
             <p className="text-2xl font-semibold">{money(revenue)}</p>
-            <p className="text-xs text-muted">Revenue at risk</p>
+            <p className="text-xs text-muted" title="Each account's ARR multiplied by its risk score">
+              Revenue at risk · of {money(totalArr)} ARR
+            </p>
           </div>
         </Card>
         <Card className="flex items-center gap-3 p-4">
@@ -78,7 +87,7 @@ export default function AtRiskPage() {
           </span>
           <div>
             <p className="text-2xl font-semibold text-neg-ink">{critical}</p>
-            <p className="text-xs text-muted">Critical — act now</p>
+            <p className="text-xs text-muted">Critical (top 12%) — act now</p>
           </div>
         </Card>
         <Card className="flex items-center gap-3 p-4">
@@ -139,8 +148,9 @@ export default function AtRiskPage() {
         </Card>
 
         <Card className="p-5">
-          <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted">At-risk signals over time</p>
-          <AreaLine data={trend} color="var(--neg)" height={150} />
+          <p className="text-xs font-semibold uppercase tracking-wide text-muted">At-risk signals over time</p>
+          <p className="mb-2 text-xs text-muted">Flagged accounts by their latest complaint, last 90 days</p>
+          <AreaLine data={trend} color="var(--neg)" height={150} label="Flagged accounts by latest complaint" />
         </Card>
       </div>
 
@@ -152,7 +162,10 @@ export default function AtRiskPage() {
             {TIERS.map((t) => (
               <button
                 key={t}
-                onClick={() => setTier(t)}
+                onClick={() => {
+                  setTier(t);
+                  setPage(0);
+                }}
                 aria-pressed={tier === t}
                 className={`rounded-md px-3 py-1.5 text-sm font-medium capitalize transition ${
                   tier === t ? 'bg-brand text-white' : 'text-muted hover:text-foreground'
@@ -205,22 +218,27 @@ export default function AtRiskPage() {
                     </div>
                   </td>
                   <td className="py-3">
-                    {a.trend === 'up' ? (
-                      <span className="inline-flex items-center gap-0.5 text-neg-ink" title="Risk momentum building (modelled)">
-                        <ArrowUp className="h-4 w-4" />
+                    {a.trend === 'rising' ? (
+                      <span className="inline-flex items-center gap-1 text-xs font-medium text-neg-ink" title="More complaints in the last 3 weeks than the 6 weeks before">
+                        <ArrowUp className="h-3.5 w-3.5" /> Rising
                       </span>
-                    ) : a.trend === 'down' ? (
-                      <span className="inline-flex items-center gap-0.5 text-pos-ink" title="Risk momentum easing (modelled)">
-                        <ArrowDown className="h-4 w-4" />
+                    ) : a.trend === 'easing' ? (
+                      <span className="inline-flex items-center gap-1 text-xs font-medium text-pos-ink" title="Fewer complaints in the last 3 weeks than the 6 weeks before">
+                        <ArrowDown className="h-3.5 w-3.5" /> Easing
                       </span>
                     ) : (
-                      <span className="text-subtle">—</span>
+                      <span className="inline-flex items-center gap-1 text-xs font-medium text-muted" title="About the same level of complaints as the 6 weeks before">
+                        <ArrowRight className="h-3.5 w-3.5" /> Steady
+                      </span>
                     )}
                   </td>
                   <td className="py-3">
                     <span className="rounded-md bg-background px-2 py-0.5 text-xs text-muted">{a.theme}</span>
                   </td>
-                  <td className="py-3 font-medium">{money(a.arr)}</td>
+                  <td className="py-3">
+                    <span className="font-medium">{money(a.arr)}</span>
+                    <span className="block text-xs text-muted">{money(a.expected)} at risk</span>
+                  </td>
                   <td className="py-3 text-muted">{relativeTime(a.daysAgo)}</td>
                   <td className="max-w-[280px] py-3 pr-4 text-muted">
                     <span className="inline-flex items-start gap-1.5">
@@ -232,6 +250,29 @@ export default function AtRiskPage() {
               ))}
             </tbody>
           </table>
+        </div>
+        <div className="flex items-center justify-between border-t px-4 py-3 text-sm text-muted">
+          <span>
+            {filtered.length ? page * PAGE_SIZE + 1 : 0}–{Math.min(filtered.length, (page + 1) * PAGE_SIZE)} of {filtered.length}
+          </span>
+          <div className="flex gap-2">
+            <button
+              type="button"
+              onClick={() => setPage((p) => Math.max(0, p - 1))}
+              disabled={page === 0}
+              className="rounded-lg border px-3 py-1.5 font-medium text-foreground disabled:opacity-40"
+            >
+              Previous
+            </button>
+            <button
+              type="button"
+              onClick={() => setPage((p) => Math.min(pageCount - 1, p + 1))}
+              disabled={page >= pageCount - 1}
+              className="rounded-lg border px-3 py-1.5 font-medium text-foreground disabled:opacity-40"
+            >
+              Next
+            </button>
+          </div>
         </div>
       </Card>
     </div>

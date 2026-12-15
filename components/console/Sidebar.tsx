@@ -47,6 +47,7 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
               key={n.href}
               href={n.href}
               onClick={onNavigate}
+              aria-current={active ? 'page' : undefined}
               className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition ${
                 active ? 'bg-brand text-white shadow-sm' : 'text-slate-400 hover:bg-white/5 hover:text-white'
               }`}
@@ -61,6 +62,7 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
         <Link
           href="/settings"
           onClick={onNavigate}
+          aria-current={path === '/settings' ? 'page' : undefined}
           className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition ${
             path === '/settings' || path.startsWith('/settings/')
               ? 'bg-brand text-white shadow-sm'

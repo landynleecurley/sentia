@@ -34,7 +34,7 @@ export default function EmployeesPage() {
         </Card>
         <Stat icon={Activity} tone="text-brand" bg="bg-brand-soft" value={`${engagement}%`} label="Engagement" />
         <Stat icon={Users} tone="text-pos-ink" bg="bg-pos/10" value={`${participation}%`} label="Survey participation" />
-        <Stat icon={AlertTriangle} tone="text-neg-ink" bg="bg-neg/10" value={String(atRiskDepts)} label="Teams needing attention" />
+        <Stat icon={AlertTriangle} tone="text-neg-ink" bg="bg-neg/10" value={String(atRiskDepts)} label="Teams needing attention (flagged in the table)" />
       </div>
 
       <div className="grid gap-4 lg:grid-cols-[1.4fr_1fr]">
@@ -57,7 +57,14 @@ export default function EmployeesPage() {
               <tbody>
                 {departments.map((d) => (
                   <tr key={d.name} className="border-b last:border-0">
-                    <td className="px-4 py-3 font-medium">{d.name}</td>
+                    <td className="px-4 py-3">
+                      <span className="font-medium">{d.name}</span>
+                      {d.attention && (
+                        <span className="mt-0.5 flex items-center gap-1 text-xs font-medium text-neg-ink">
+                          <AlertTriangle className="h-3 w-3" /> Needs attention: {d.attention}
+                        </span>
+                      )}
+                    </td>
                     <td className="py-3 text-muted">{d.headcount}</td>
                     <td className="py-3">
                       <span
@@ -80,7 +87,12 @@ export default function EmployeesPage() {
                       </div>
                     </td>
                     <td className="py-3 pr-4">
-                      <span className={`inline-flex items-center gap-0.5 text-xs font-semibold ${d.trend >= 0 ? 'text-pos-ink' : 'text-neg-ink'}`}>
+                      <span
+                        className={`inline-flex items-center gap-0.5 rounded-md px-1.5 py-0.5 text-xs font-semibold ${
+                          d.trend >= 0 ? 'text-pos-ink' : d.trend <= -5 ? 'bg-neg/10 text-neg-ink' : 'text-neg-ink'
+                        }`}
+                        title="eNPS change vs last quarter"
+                      >
                         {d.trend >= 0 ? <TrendingUp className="h-3.5 w-3.5" /> : <TrendingDown className="h-3.5 w-3.5" />}
                         {d.trend > 0 ? `+${d.trend}` : d.trend}
                       </span>

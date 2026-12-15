@@ -22,10 +22,18 @@ const COLUMNS: { id: CaseStatus; label: string; icon: typeof Inbox; dot: string 
 export default function CasesPage() {
   const { cases, move } = useCases();
   const [highOnly, setHighOnly] = useState(false);
+  const [sort, setSort] = useState<'newest' | 'oldest' | 'priority'>('newest');
   const [selId, setSelId] = useState<string | null>(null);
   const sel = selId ? (cases.find((c) => c.id === selId) ?? null) : null;
 
-  const shown = highOnly ? cases.filter((c) => c.priority === 'High') : cases;
+  const filteredCases = highOnly ? cases.filter((c) => c.priority === 'High') : cases;
+  const shown = [...filteredCases].sort((a, b) =>
+    sort === 'oldest'
+      ? b.response.daysAgo - a.response.daysAgo
+      : sort === 'priority'
+        ? (a.priority === 'High' ? 0 : 1) - (b.priority === 'High' ? 0 : 1) || b.response.daysAgo - a.response.daysAgo
+        : a.response.daysAgo - b.response.daysAgo,
+  );
   const count = (s: CaseStatus) => shown.filter((c) => c.status === s).length;
   const overdue = shown.filter((c) => c.status !== 'resolved' && c.response.daysAgo > 4).length;
 
@@ -35,6 +43,17 @@ export default function CasesPage() {
         title="Cases"
         subtitle="Close the loop on at-risk experiences before they churn."
         actions={
+          <>
+          <select
+            value={sort}
+            onChange={(e) => setSort(e.target.value as typeof sort)}
+            aria-label="Sort cases"
+            className="rounded-lg border bg-card px-3 py-2 text-sm outline-none focus:border-brand"
+          >
+            <option value="newest">Newest first</option>
+            <option value="oldest">Oldest first (SLA)</option>
+            <option value="priority">High priority first</option>
+          </select>
           <button
             onClick={() => setHighOnly((v) => !v)}
             aria-pressed={highOnly}
@@ -44,6 +63,7 @@ export default function CasesPage() {
           >
             High priority only
           </button>
+          </>
         }
       />
 
@@ -52,7 +72,7 @@ export default function CasesPage() {
         <Stat label="Open" value={count('open')} icon={Inbox} tone="text-neu" />
         <Stat label="In progress" value={count('progress')} icon={CircleDot} tone="text-brand" />
         <Stat label="Resolved" value={count('resolved')} icon={CheckCircle2} tone="text-pos" />
-        <Stat label="SLA at risk" value={overdue} icon={AlertTriangle} tone="text-neg" />
+        <Stat label="SLA at risk (open 5+ days)" value={overdue} icon={AlertTriangle} tone="text-neg" />
       </div>
 
       {/* Board */}
@@ -159,18 +179,26 @@ function CaseCard({
               <Check className="h-3 w-3" /> Resolve
             </button>
           ) : (
-            <button
-              onClick={() => onMove(c.id, 'open')}
-              className="inline-flex items-center gap-1 rounded-md border px-2 py-1 text-xs font-semibold text-muted hover:text-foreground"
-            >
-              <RotateCcw className="h-3 w-3" /> Reopen
-            </button>
+            <>
+              <span className="mr-auto text-xs text-pos-ink" title="Time from case opened to resolved">
+                Resolved in {resolveHours(c.id)}h
+              </span>
+              <button
+                onClick={() => onMove(c.id, 'open')}
+                className="inline-flex items-center gap-1 rounded-md border px-2 py-1 text-xs font-semibold text-muted hover:text-foreground"
+              >
+                <RotateCcw className="h-3 w-3" /> Reopen
+              </button>
+            </>
           )}
         </div>
       </div>
     </div>
   );
 }
+
+// Deterministic demo time-to-resolve, in hours.
+const resolveHours = (id: string) => 2 + ((Number(id.replace(/\D/g, '')) * 7) % 30);
 
 const STATUS_LABEL: Record<CaseStatus, string> = { open: 'Open', progress: 'In progress', resolved: 'Resolved' };
 
