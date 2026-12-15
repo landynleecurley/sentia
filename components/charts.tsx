@@ -63,7 +63,7 @@ export function AreaLine({
   const gridY = [0, 0.25, 0.5, 0.75, 1].map((f) => pad + f * (H - pad * 2));
 
   return (
-    <div>
+    <div className="@container">
       <svg
         viewBox={`0 0 ${W} ${H}`}
         preserveAspectRatio="none"
@@ -91,10 +91,23 @@ export function AreaLine({
         />
         <circle cx={x(data.length - 1)} cy={y(data[data.length - 1].value)} r="3.5" fill={color} vectorEffect="non-scaling-stroke" />
       </svg>
-      <div className="mt-2 flex justify-between text-[11px] text-subtle">
-        {data.map((d, i) => (
-          <span key={i}>{d.label}</span>
-        ))}
+      {/* Labels sit under their points. In narrow cards every other label is
+          hidden (counting back from "now") so they never run together. */}
+      <div className="relative mt-2 h-4 text-[11px] text-subtle" aria-hidden>
+        {data.map((d, i) => {
+          const last = data.length - 1;
+          const thin = (last - i) % 2 === 1;
+          const align = i === 0 ? 'translate-x-0' : i === last ? '-translate-x-full' : '-translate-x-1/2';
+          return (
+            <span
+              key={i}
+              className={`absolute top-0 whitespace-nowrap ${align} ${thin ? 'hidden @md:inline' : ''}`}
+              style={{ left: `${(x(i) / W) * 100}%` }}
+            >
+              {d.label}
+            </span>
+          );
+        })}
       </div>
     </div>
   );
