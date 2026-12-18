@@ -7,7 +7,7 @@ import type { Channel, SocialSource } from './data';
 // 'App store' is a generic app marketplace (no Apple / Google branding).
 export type ResponseSource = SocialSource | 'App store';
 
-export const APP_STORE_PROGRAM = 'App store review';
+export const APP_STORE_PROGRAM = 'App store reviews';
 
 // Platforms that are social networks rather than review sites.
 export const SOCIAL_PLATFORMS: readonly SocialSource[] = ['Facebook', 'Instagram'];

@@ -8,32 +8,39 @@ const HOTEL: SocialSource[] = ['Expedia', 'Booking.com', 'Tripadvisor', 'Google'
 
 test('app store reviews resolve to the generic app store, never a brand', () => {
   for (let i = 0; i < 50; i++) {
-    assert.equal(sourceOf({ id: `R${i}`, channel: 'Review', program: 'App store review' }, RETAIL), 'App store');
+    assert.equal(sourceOf({ id: `R${i}`, channel: 'Review', program: 'App store reviews' }, RETAIL), 'App store');
   }
 });
 
 test('social posts only resolve to social networks', () => {
   for (let i = 0; i < 50; i++) {
-    const s = sourceOf({ id: `R${i}`, channel: 'Social', program: 'App store review' }, RETAIL);
+    const s = sourceOf({ id: `R${i}`, channel: 'Social', program: 'Review sites & social' }, RETAIL);
     assert.ok(s === 'Facebook' || s === 'Instagram', `R${i} → ${s}`);
   }
 });
 
-test('reviews outside the app store program use a review site, not a social network', () => {
+test('reviews outside the app store program use a review site, not a social network or app store', () => {
   for (let i = 0; i < 50; i++) {
-    const s = sourceOf({ id: `R${i}`, channel: 'Review', program: 'Website feedback' }, RETAIL);
-    assert.ok(s && !['Facebook', 'Instagram'].includes(s), `R${i} → ${s}`);
+    const s = sourceOf({ id: `R${i}`, channel: 'Review', program: 'Review sites & social' }, RETAIL);
+    assert.ok(s && !['Facebook', 'Instagram', 'App store'].includes(s), `R${i} → ${s}`);
+  }
+});
+
+test('hotel reviews resolve to hotel review sites', () => {
+  for (let i = 0; i < 50; i++) {
+    const s = sourceOf({ id: `R${i}`, channel: 'Review', program: 'Review sites & social' }, HOTEL);
+    assert.ok(s && (HOTEL as string[]).includes(s), `R${i} → ${s}`);
   }
 });
 
 test('no fitting platform falls back to null (generic channel icon)', () => {
-  assert.equal(sourceOf({ id: 'R1', channel: 'Social', program: 'App store review' }, HOTEL), null);
+  assert.equal(sourceOf({ id: 'R1', channel: 'Social', program: 'Review sites & social' }, HOTEL), null);
   assert.equal(sourceOf({ id: 'R1', channel: 'Review', program: 'Other' }, []), null);
 });
 
 test('our own channels have no platform', () => {
   for (const channel of ['Email', 'SMS', 'In-app', 'Web', 'Phone'] as const) {
-    assert.equal(sourceOf({ id: 'R1', channel, program: 'App store review' }, RETAIL), null);
+    assert.equal(sourceOf({ id: 'R1', channel, program: 'Review sites & social' }, RETAIL), null);
     assert.equal(isPublicChannel(channel), false);
   }
   assert.equal(isPublicChannel('Social'), true);
