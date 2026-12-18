@@ -4,10 +4,10 @@ import { useVertical } from '@/lib/vertical-context';
 import { sourceDetail } from '@/lib/sources';
 import type { Channel } from '@/lib/data';
 
-// Where a response came from, in words: "Email", "Google review", "Instagram
-// message". `long` gives the full sentence ("Direct message to our Instagram
-// account"). A client component because the platforms depend on the vertical,
-// which is chosen in the browser.
+// Where a response came from, in words: "Email", "SMS", "Google review".
+// `long` gives the full sentence ("Review on our Google Business Profile"). A
+// client component because the review sites depend on the vertical, which is
+// chosen in the browser.
 export function SourceLabel({
   r,
   long = false,

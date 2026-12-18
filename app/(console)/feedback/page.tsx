@@ -662,7 +662,7 @@ function ResponseDetail({
       [vertical.labels.item, productOf(r, vertical.products, vertical.sizeUnit)],
       ['Fulfillment', fulfillment(r, vertical.fulfillment)],
       [`${vertical.labels.location} / channel`, prop.name],
-      // Public feedback wasn't a survey: say exactly where it was left.
+      // A review wasn't a survey: say exactly where it was left.
       sourceDetail(r, vertical.reviewSources)
         ? ['Source', sourceDetail(r, vertical.reviewSources)!.detail]
         : ['Survey method', surveyMethod(r)],
@@ -970,21 +970,14 @@ function ReplyComposer({
   const [tone, setTone] = useState<Tone>(() => defaultTone(r));
   const [variant, setVariant] = useState(0);
   const [generated, setGenerated] = useState(false);
-  // Social and Review replies are posted on the platform, not sent from Sentia.
-  // A direct message is answered privately, in the platform's inbox.
+  // Replies to reviews are posted on the review site, not sent from Sentia.
   const offPlatform = isPublicChannel(r.channel);
   const src = sourceDetail(r, vertical.reviewSources);
   const source = src?.platform ?? null;
-  const kind = src?.kind;
-  const isDm = kind === 'message';
-  const pool = vertical.reviewSources;
-  const gen = useMemo(
-    () => draftReply(r, voice, tone, variant, sourceDetail(r, pool)?.kind),
-    [r, voice, tone, variant, pool],
-  );
+  const gen = useMemo(() => draftReply(r, voice, tone, variant), [r, voice, tone, variant]);
   const dest = replyDestination(source, r.id);
   const where =
-    source === 'App store' ? 'the app store' : (source ?? (r.channel === 'Social' ? 'the social network' : 'the review site'));
+    source === 'App store' ? 'the app store' : (source ?? 'the review site');
   const conflicts = gen.appliedVoice.avoided.filter((p) => r.verbatim.toLowerCase().includes(p.toLowerCase()));
 
   const [text, setText] = useState('');
@@ -1067,7 +1060,7 @@ function ReplyComposer({
     let v = variant;
     for (let i = 0; i < 20; i++) {
       v += 1;
-      if (draftReply(r, voice, tone, v, kind).draft !== gen.draft) break;
+      if (draftReply(r, voice, tone, v).draft !== gen.draft) break;
     }
     setVariant(v);
   };
@@ -1357,7 +1350,7 @@ function ReplyComposer({
             </label>
             <p className="text-[11px] leading-relaxed text-muted">
               {offPlatform
-                ? `Do this after you’ve ${isDm ? 'sent' : 'posted'} the reply on ${where}. Sentia records who marked it and when.`
+                ? `Do this after you’ve posted the reply on ${where}. Sentia records who marked it and when.`
                 : 'Replies are reviewed by you before they leave Sentia — we never auto-send.'}
             </p>
             <div className="flex gap-2">
@@ -1383,9 +1376,8 @@ function ReplyComposer({
         ) : offPlatform ? (
           <div className="space-y-2.5">
             <p className="text-xs text-muted">
-              {isDm
-                ? `Direct messages are answered in ${where}’s inbox, so this can’t be sent from Sentia. Copy the reply, send it there, then mark it as replied.`
-                : `Replies on ${where} are public and can’t be sent from Sentia. Copy the reply, post it there, then mark it as replied.`}
+              Replies on {where} are public and can’t be sent from Sentia. Copy the reply, post it there, then
+              mark it as replied.
             </p>
             <div className="flex flex-wrap gap-2">
               <button

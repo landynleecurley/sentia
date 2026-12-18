@@ -7,7 +7,7 @@
 // genuine article: exact-verbatim duplicates and same-theme mention totals are
 // computed straight from the dataset, never invented.
 
-import { isPublicChannel, type Interaction } from './sources';
+import { isPublicChannel } from './sources';
 import { readStored, writeStored } from './local-store';
 import { RESPONSES, type Response, type Sentiment, type Channel } from './data';
 
@@ -236,10 +236,7 @@ const CONTRACTIONS: [RegExp, string][] = [
 ];
 const expand = (s: string) => CONTRACTIONS.reduce((acc, [re, rep]) => acc.replace(re, rep), s);
 
-// `kind` is what the customer did on a public platform (from sourceDetail): a
-// direct message gets a private, personal reply; everything else is answered
-// in public and named for what it was ("your comment", "your review").
-export function draftReply(r: Response, voice: BrandVoice, tone: Tone, variant = 0, kind?: Interaction): Draft {
+export function draftReply(r: Response, voice: BrandVoice, tone: Tone, variant = 0): Draft {
   const info = retrieve(r);
   const rnd = mulberry32((Number(r.id.slice(1)) ^ TONE_SALT[tone] ^ (variant * 0x9e3779b1)) | 0);
   const pick = <T,>(arr: T[]): T => arr[Math.floor(rnd() * arr.length)];
@@ -254,36 +251,32 @@ export function draftReply(r: Response, voice: BrandVoice, tone: Tone, variant =
 
   let body: string;
 
-  if (isPublicChannel(r.channel) && kind !== 'message') {
+  if (isPublicChannel(r.channel)) {
     // Public reply on someone else's platform: short, no name, no order or
     // account details, no paraphrase of the complaint (it's quoted in public),
     // and any follow-up moves to a private channel.
-    const noun = kind === 'comment' ? 'comment' : kind === 'post' || kind === 'mention' ? 'post' : 'review';
-    const privately =
-      r.channel === 'Social'
-        ? 'Please send us a direct message so we can look into it privately.'
-        : 'Please contact our support team privately so we can look into it.';
+    const privately = 'Please contact our support team privately so we can look into it.';
     if (r.sentiment === 'negative') {
       const ack =
         tone === 'Formal'
-          ? `Thank you for your ${noun}. We apologise that ${themeLower} fell short.`
+          ? `Thank you for your review. We apologise that ${themeLower} fell short.`
           : tone === 'Concise'
             ? pick(['Thanks for flagging this, and sorry.', 'Sorry about this, and thanks for telling us.'])
             : pick([
-                `Thank you for the honest ${noun}, and we’re sorry ${themeLower} let you down.`,
+                `Thank you for the honest review, and we’re sorry ${themeLower} let you down.`,
                 `We’re sorry ${themeLower} fell short, and thank you for telling us.`,
               ]);
       body = `${ack} ${privately}`;
     } else if (r.sentiment === 'positive') {
       body =
         tone === 'Formal'
-          ? `Thank you for your kind ${noun}. We are delighted to hear ${praise}.`
-          : pick([`Thank you for the kind ${noun}. Great to hear ${praise}!`, `Thanks so much! Glad to hear ${praise}.`]);
+          ? `Thank you for your kind review. We are delighted to hear ${praise}.`
+          : pick([`Thank you for the kind review. Great to hear ${praise}!`, `Thanks so much! Glad to hear ${praise}.`]);
     } else {
       body =
         tone === 'Formal'
-          ? `Thank you for your ${noun}. We are working to improve ${themeLower}. ${privately}`
-          : `Thanks for the honest ${noun}. We’re working on ${themeLower}, and we’d love to hear what would make it a 10. ${privately}`;
+          ? `Thank you for your review. We are working to improve ${themeLower}. ${privately}`
+          : `Thanks for the honest review. We’re working on ${themeLower}, and we’d love to hear what would make it a 10. ${privately}`;
     }
     body += `\n\n${tone === 'Formal' ? voice.senderName : voice.signature}`;
   } else if (r.sentiment === 'negative') {

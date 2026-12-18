@@ -116,7 +116,7 @@ export default function ProgramsPage() {
                 <MessagesSquare className="h-4 w-4" /> {p.count.toLocaleString()}
               </span>
               <span className="text-muted">
-                {p.rate === null ? 'Written unprompted, no invitations' : `${p.rate}% response rate`}
+                {p.rate === null ? 'Left unprompted, no invitations' : `${p.rate}% response rate`}
               </span>
             </div>
 

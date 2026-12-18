@@ -4,7 +4,6 @@ import { LuMessageSquareText } from 'react-icons/lu';
 import { TbDeviceMobileStar } from 'react-icons/tb';
 import {
   SiFacebook,
-  SiInstagram,
   SiYelp,
   SiTrustpilot,
   SiAirbnb,
@@ -12,8 +11,6 @@ import {
   SiTripadvisor,
   SiBookingdotcom,
   SiExpedia,
-  SiTiktok,
-  SiX,
 } from 'react-icons/si';
 import type { ResponseSource } from '@/lib/sources';
 
@@ -28,7 +25,6 @@ const LOGO: Record<ResponseSource, { Icon?: IconType; color: string; mono?: stri
   Trustpilot: { Icon: SiTrustpilot, color: '#00B67A' },
   Amazon: { color: '#FF9900', mono: 'a' },
   Facebook: { Icon: SiFacebook, color: '#1877F2' },
-  Instagram: { Icon: SiInstagram, color: '#E4405F' },
   Yelp: { Icon: SiYelp, color: '#FF1A1A' },
   Tripadvisor: { Icon: SiTripadvisor, color: '#00AF87' },
   'Booking.com': { Icon: SiBookingdotcom, color: '#003B95' },
@@ -36,8 +32,6 @@ const LOGO: Record<ResponseSource, { Icon?: IconType; color: string; mono?: stri
   Airbnb: { Icon: SiAirbnb, color: '#FF5A5F' },
   OpenTable: { color: '#DA3743', mono: 'OT' },
   DoorDash: { Icon: SiDoordash, color: '#FF3008' },
-  TikTok: { Icon: SiTiktok, color: '#000000' },
-  X: { Icon: SiX, color: '#000000' },
 };
 const FALLBACK = { Icon: LuMessageSquareText, color: '#64748b' };
 

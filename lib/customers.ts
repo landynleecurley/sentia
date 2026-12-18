@@ -79,7 +79,7 @@ export function timeline(p: CustomerProfile): TimelineEvent[] {
   const first = p.name.split(' ')[0];
   const ev: TimelineEvent[] = [];
   for (const r of p.interactions) {
-    const isReview = r.channel === 'Social' || r.channel === 'Review';
+    const isReview = r.channel === 'Review';
     ev.push({
       id: `${r.id}-resp`,
       kind: 'response',

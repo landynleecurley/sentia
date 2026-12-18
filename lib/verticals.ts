@@ -10,7 +10,7 @@ import {
   RETAIL_ACQUISITION,
   RETAIL_FULFILLMENT,
   RETAIL_LOYALTY,
-  type SocialSource,
+  type ReviewSite,
   type Store,
 } from './data';
 
@@ -32,7 +32,7 @@ export type Vertical = {
   name: string;
   defaultOrg: string;
   benchmarkCohort: string;
-  reviewSources: SocialSource[]; // review sites and social networks it listens on, most-heard-from first
+  reviewSources: ReviewSite[]; // review sites it collects reviews from, most-heard-from first
   labels: VerticalLabels;
   orderPrefix: string;
   sizeUnit: string | null;
@@ -93,7 +93,7 @@ export const VERTICALS: Record<string, Vertical> = {
     name: 'Hotels & hospitality',
     defaultOrg: 'Aster Hotels',
     benchmarkCohort: 'Hotels & hospitality',
-    reviewSources: ['Google', 'Booking.com', 'Tripadvisor', 'Expedia', 'Airbnb', 'Instagram', 'Facebook', 'TikTok'],
+    reviewSources: ['Google', 'Booking.com', 'Tripadvisor', 'Expedia', 'Airbnb', 'Facebook'],
     labels: {
       customer: 'Guest',
       location: 'Property',
@@ -135,7 +135,7 @@ export const VERTICALS: Record<string, Vertical> = {
     name: 'Restaurants & dining',
     defaultOrg: 'Marisol',
     benchmarkCohort: 'Restaurants & dining',
-    reviewSources: ['Google', 'Yelp', 'OpenTable', 'Tripadvisor', 'DoorDash', 'Instagram', 'TikTok', 'Facebook'],
+    reviewSources: ['Google', 'Yelp', 'OpenTable', 'Tripadvisor', 'DoorDash', 'Facebook'],
     labels: {
       customer: 'Diner',
       location: 'Restaurant',

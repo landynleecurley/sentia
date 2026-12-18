@@ -40,7 +40,7 @@ test('the first question measures the program’s own metric', () => {
 
 test('listening programs have no survey', () => {
   assert.equal(surveyFor({ name: 'App store reviews', metric: 'CSAT', type: 'Listening' }, RETAIL), null);
-  assert.equal(surveyFor({ name: 'Review sites & social', metric: 'CSAT', type: 'Listening' }, RETAIL), null);
+  assert.equal(surveyFor({ name: 'Review sites', metric: 'CSAT', type: 'Listening' }, RETAIL), null);
 });
 
 test('skip logic points at a real option, and only known tokens are used', () => {

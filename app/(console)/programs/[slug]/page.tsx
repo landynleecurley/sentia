@@ -59,7 +59,7 @@ export default async function ProgramDetailPage({ params }: { params: Promise<{ 
       </Link>
       <PageHead
         title={program.name}
-        subtitle={`${listening ? 'Listening program: reviews and posts people write unprompted' : `${program.type} survey`} · ${program.metric}`}
+        subtitle={`${listening ? 'Listening program: reviews people leave unprompted' : `${program.type} survey`} · ${program.metric}`}
         actions={
           <>
             {paused ? (
@@ -100,7 +100,7 @@ export default async function ProgramDetailPage({ params }: { params: Promise<{ 
           {rate === null ? (
             <>
               <p className="mt-1 text-3xl font-semibold tracking-tight text-muted">n/a</p>
-              <p className="mt-1 text-xs text-muted">Reviews and posts are unprompted</p>
+              <p className="mt-1 text-xs text-muted">Reviews are left unprompted</p>
             </>
           ) : (
             <p className="mt-1 text-3xl font-semibold tracking-tight">{rate}%</p>
