@@ -581,7 +581,7 @@ const METHOD: Record<Channel, string> = {
   'In-app': 'In-app survey',
   SMS: 'SMS survey',
   Phone: 'Phone survey',
-  Social: 'Social review',
+  Social: 'Social media',
   Review: 'Online review',
 };
 export function surveyMethod(r: Response): string {
@@ -678,10 +678,14 @@ export type SocialSource =
   | 'Expedia'
   | 'Airbnb'
   | 'OpenTable'
-  | 'DoorDash';
+  | 'DoorDash'
+  | 'TikTok'
+  | 'X';
 
-// Default whitelist = clothing / e-commerce retail (the SoleStripe demo).
-export const RETAIL_SOURCES: SocialSource[] = ['Google', 'Trustpilot', 'Amazon', 'Facebook', 'Instagram', 'Yelp'];
+// Default whitelist = clothing / e-commerce retail (the SoleStripe demo): the
+// review sites and social networks the brand listens on, each kind listed
+// most-heard-from first.
+export const RETAIL_SOURCES: SocialSource[] = ['Google', 'Trustpilot', 'Amazon', 'Yelp', 'Instagram', 'Facebook', 'TikTok', 'X'];
 
 export function programSlug(name: string): string {
   return name

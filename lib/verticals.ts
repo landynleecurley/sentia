@@ -32,7 +32,7 @@ export type Vertical = {
   name: string;
   defaultOrg: string;
   benchmarkCohort: string;
-  reviewSources: SocialSource[];
+  reviewSources: SocialSource[]; // review sites and social networks it listens on, most-heard-from first
   labels: VerticalLabels;
   orderPrefix: string;
   sizeUnit: string | null;
@@ -93,7 +93,7 @@ export const VERTICALS: Record<string, Vertical> = {
     name: 'Hotels & hospitality',
     defaultOrg: 'Aster Hotels',
     benchmarkCohort: 'Hotels & hospitality',
-    reviewSources: ['Expedia', 'Booking.com', 'Tripadvisor', 'Google', 'Airbnb'],
+    reviewSources: ['Google', 'Booking.com', 'Tripadvisor', 'Expedia', 'Airbnb', 'Instagram', 'Facebook', 'TikTok'],
     labels: {
       customer: 'Guest',
       location: 'Property',
@@ -135,7 +135,7 @@ export const VERTICALS: Record<string, Vertical> = {
     name: 'Restaurants & dining',
     defaultOrg: 'Marisol',
     benchmarkCohort: 'Restaurants & dining',
-    reviewSources: ['Yelp', 'OpenTable', 'Google', 'Tripadvisor', 'DoorDash'],
+    reviewSources: ['Google', 'Yelp', 'OpenTable', 'Tripadvisor', 'DoorDash', 'Instagram', 'TikTok', 'Facebook'],
     labels: {
       customer: 'Diner',
       location: 'Restaurant',

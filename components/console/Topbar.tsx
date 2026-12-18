@@ -7,6 +7,7 @@ import { Menu, Search, Bell, ExternalLink, Sparkles, Users, MessagesSquare, Sett
 import { NAV } from '@/components/console/Sidebar';
 import { RESPONSES, THEMES, relativeTime, scoreLabel } from '@/lib/data';
 import { customers } from '@/lib/customers';
+import { SourceLabel } from '@/components/console/SourceLabel';
 
 type Result = { key: string; group: string; label: string; hint?: string; href: string; icon: typeof Search };
 
@@ -204,7 +205,7 @@ function Notifications() {
                     <span className="block text-sm">
                       <span className="font-medium">{r.customer}</span>{' '}
                       <span className="text-muted">
-                        · {scoreLabel(r)} · {r.channel}
+                        · {scoreLabel(r)} · <SourceLabel r={r} />
                       </span>
                     </span>
                     <span className="mt-0.5 block truncate text-sm text-muted">“{r.verbatim}”</span>

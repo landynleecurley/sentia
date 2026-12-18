@@ -20,6 +20,7 @@ import {
   programScoreText,
   programTrend,
 } from '@/lib/data';
+import { SourceLabel } from '@/components/console/SourceLabel';
 
 export function generateStaticParams() {
   return PROGRAMS.map((p) => ({ slug: programSlug(p.name) }));
@@ -160,7 +161,7 @@ export default async function ProgramDetailPage({ params }: { params: Promise<{ 
                 <div className="mt-1.5 flex flex-wrap items-center gap-2">
                   <SentimentTag sentiment={r.sentiment} />
                   <span className="text-xs text-muted">
-                    {r.customer} · {scoreLabel(r)} · {r.channel} · {relativeTime(r.daysAgo)}
+                    {r.customer} · {scoreLabel(r)} · <SourceLabel r={r} /> · {relativeTime(r.daysAgo)}
                   </span>
                 </div>
               </div>

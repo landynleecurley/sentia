@@ -12,6 +12,8 @@ import {
   SiTripadvisor,
   SiBookingdotcom,
   SiExpedia,
+  SiTiktok,
+  SiX,
 } from 'react-icons/si';
 import type { ResponseSource } from '@/lib/sources';
 
@@ -34,6 +36,8 @@ const LOGO: Record<ResponseSource, { Icon?: IconType; color: string; mono?: stri
   Airbnb: { Icon: SiAirbnb, color: '#FF5A5F' },
   OpenTable: { color: '#DA3743', mono: 'OT' },
   DoorDash: { Icon: SiDoordash, color: '#FF3008' },
+  TikTok: { Icon: SiTiktok, color: '#000000' },
+  X: { Icon: SiX, color: '#000000' },
 };
 const FALLBACK = { Icon: LuMessageSquareText, color: '#64748b' };
 

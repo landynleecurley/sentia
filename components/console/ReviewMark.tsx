@@ -1,11 +1,12 @@
 import type { Sentiment, Channel, SocialSource } from '@/lib/data';
 import { RETAIL_SOURCES } from '@/lib/data';
-import { sourceOf, sourceNoun } from '@/lib/sources';
+import { sourceDetail } from '@/lib/sources';
 import { LuMessageCircle, LuStar } from 'react-icons/lu';
 import { ScoreFace } from './ScoreFace';
 import { SocialLogo } from './SocialLogo';
 
-// A response's identity mark. Resolved source first, then channel:
+// A response's identity mark, titled with where it came from ("Comment on our
+// Instagram post"). Resolved source first, then channel:
 //  - a known platform → its logo (generic phone-with-star for app stores)
 //  - Social / Review with no known platform → a generic bubble / star
 //  - our own channels (email, SMS, in-app, web, phone) → a sentiment face
@@ -32,8 +33,9 @@ export function ReviewMark({
   const isPlatform = channel === 'Social' || channel === 'Review';
   if (!isPlatform) return <ScoreFace sentiment={sentiment} className={className} />;
 
-  const source = sourceOf({ id, channel, program }, sources);
-  const noun = sourceNoun(source, channel);
+  const d = sourceDetail({ id, channel, program }, sources)!;
+  const source = d.platform;
+  const noun = d.detail;
   const ringClass =
     ring === 'neutral'
       ? 'ring-1 ring-line'

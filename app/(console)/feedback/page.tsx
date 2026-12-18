@@ -62,7 +62,8 @@ import {
   type Tone,
 } from '@/lib/reply';
 import { useVertical } from '@/lib/vertical-context';
-import { isPublicChannel, replyDestination, sourceNoun, sourceOf } from '@/lib/sources';
+import { isPublicChannel, replyDestination, sourceDetail } from '@/lib/sources';
+import { SourceLabel } from '@/components/console/SourceLabel';
 
 const idn = (r: Response) => Number(r.id.slice(1));
 
@@ -383,11 +384,12 @@ function FeedbackView({ q }: { q: string }) {
                       </span>
                     </td>
                     <td className="py-3">
-                      <span className="inline-flex items-center gap-1.5">
-                        <span className={unread ? 'font-semibold' : 'font-medium text-foreground'}>{guestName(r)}</span>
+                      <span className={`block ${unread ? 'font-semibold' : 'font-medium text-foreground'}`}>{guestName(r)}</span>
+                      <span className="mt-0.5 flex items-center gap-1 whitespace-nowrap text-xs text-muted">
                         {isPublicChannel(r.channel) && (
-                          <ReviewMark sentiment={r.sentiment} channel={r.channel} program={r.program} id={r.id} sources={vertical.reviewSources} ring="neutral" className="h-5 w-5" />
+                          <ReviewMark sentiment={r.sentiment} channel={r.channel} program={r.program} id={r.id} sources={vertical.reviewSources} ring="neutral" className="h-4 w-4" />
                         )}
+                        <SourceLabel r={r} />
                       </span>
                     </td>
                     <td className="py-3 text-muted">{responseDateTime(r).dateTime}</td>
@@ -660,7 +662,10 @@ function ResponseDetail({
       [vertical.labels.item, productOf(r, vertical.products, vertical.sizeUnit)],
       ['Fulfillment', fulfillment(r, vertical.fulfillment)],
       [`${vertical.labels.location} / channel`, prop.name],
-      ['Survey method', surveyMethod(r)],
+      // Public feedback wasn't a survey: say exactly where it was left.
+      sourceDetail(r, vertical.reviewSources)
+        ? ['Source', sourceDetail(r, vertical.reviewSources)!.detail]
+        : ['Survey method', surveyMethod(r)],
       [vertical.labels.units, String(nights(r))],
       ['Country', guestCountry(r)],
     ],
@@ -762,7 +767,7 @@ function ResponseDetail({
             <div>
               <div className="mb-2 flex flex-wrap items-center gap-2">
                 <SentimentTag sentiment={r.sentiment} />
-                <span className="text-xs text-muted">{scoreLabel(r)} · {r.channel} · {r.program}</span>
+                <span className="text-xs text-muted">{scoreLabel(r)} · <SourceLabel r={r} long /> · {r.program}</span>
                 {alerted && !replied && (
                   <span className="inline-flex items-center gap-1 rounded-md bg-neg/10 px-2 py-0.5 text-[11px] font-semibold text-neg-ink">
                     <Bell className="h-3 w-3" /> Alert open
@@ -965,10 +970,18 @@ function ReplyComposer({
   const [tone, setTone] = useState<Tone>(() => defaultTone(r));
   const [variant, setVariant] = useState(0);
   const [generated, setGenerated] = useState(false);
-  const gen = useMemo(() => draftReply(r, voice, tone, variant), [r, voice, tone, variant]);
   // Social and Review replies are posted on the platform, not sent from Sentia.
+  // A direct message is answered privately, in the platform's inbox.
   const offPlatform = isPublicChannel(r.channel);
-  const source = sourceOf(r, vertical.reviewSources);
+  const src = sourceDetail(r, vertical.reviewSources);
+  const source = src?.platform ?? null;
+  const kind = src?.kind;
+  const isDm = kind === 'message';
+  const pool = vertical.reviewSources;
+  const gen = useMemo(
+    () => draftReply(r, voice, tone, variant, sourceDetail(r, pool)?.kind),
+    [r, voice, tone, variant, pool],
+  );
   const dest = replyDestination(source, r.id);
   const where =
     source === 'App store' ? 'the app store' : (source ?? (r.channel === 'Social' ? 'the social network' : 'the review site'));
@@ -1054,7 +1067,7 @@ function ReplyComposer({
     let v = variant;
     for (let i = 0; i < 20; i++) {
       v += 1;
-      if (draftReply(r, voice, tone, v).draft !== gen.draft) break;
+      if (draftReply(r, voice, tone, v, kind).draft !== gen.draft) break;
     }
     setVariant(v);
   };
@@ -1331,7 +1344,7 @@ function ReplyComposer({
         {stage === 'confirm' ? (
           <div className="space-y-3">
             <p className="text-sm font-medium">
-              {offPlatform ? `Mark this ${sourceNoun(source, r.channel)} as replied?` : `Send reply to ${first} via ${r.channel}?`}
+              {offPlatform ? `Mark this ${src?.label ?? r.channel} as replied?` : `Send reply to ${first} via ${r.channel}?`}
             </p>
             <label className="flex cursor-pointer items-center gap-2 text-sm text-muted">
               <input
@@ -1344,7 +1357,7 @@ function ReplyComposer({
             </label>
             <p className="text-[11px] leading-relaxed text-muted">
               {offPlatform
-                ? `Do this after you’ve posted the reply on ${where}. Sentia records who marked it and when.`
+                ? `Do this after you’ve ${isDm ? 'sent' : 'posted'} the reply on ${where}. Sentia records who marked it and when.`
                 : 'Replies are reviewed by you before they leave Sentia — we never auto-send.'}
             </p>
             <div className="flex gap-2">
@@ -1370,8 +1383,9 @@ function ReplyComposer({
         ) : offPlatform ? (
           <div className="space-y-2.5">
             <p className="text-xs text-muted">
-              Replies on {where} are public and can’t be sent from Sentia. Copy the reply, post it there, then
-              mark it as replied.
+              {isDm
+                ? `Direct messages are answered in ${where}’s inbox, so this can’t be sent from Sentia. Copy the reply, send it there, then mark it as replied.`
+                : `Replies on ${where} are public and can’t be sent from Sentia. Copy the reply, post it there, then mark it as replied.`}
             </p>
             <div className="flex flex-wrap gap-2">
               <button
