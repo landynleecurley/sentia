@@ -10,6 +10,7 @@ import { useFocusTrap } from '@/components/console/useFocusTrap';
 import { useVertical } from '@/lib/vertical-context';
 import { relativeTime, scoreLabel } from '@/lib/data';
 import { useCases, type CaseRecord, type CaseStatus } from '@/lib/cases-store';
+import { SourceLabel } from '@/components/console/SourceLabel';
 
 const initials = (name: string) => name.replace('.', '').split(' ').map((w) => w[0]).join('');
 
@@ -153,7 +154,7 @@ function CaseCard({
       </div>
       <p className="mt-2 line-clamp-2 text-sm">“{r.verbatim}”</p>
       <p className="mt-1 text-xs text-muted">
-        {r.customer} · {scoreLabel(r)} · {r.channel}
+        {r.customer} · {scoreLabel(r)} · <SourceLabel r={r} />
       </p>
       <div className="mt-3 flex items-center justify-between border-t pt-3">
         <span className="flex items-center gap-1.5 text-xs text-muted">
@@ -249,7 +250,7 @@ function CaseDetail({
             <div>
               <p className="font-medium">{r.customer}</p>
               <p className="text-xs text-muted">
-                {r.channel} · {r.segment} · {relativeTime(r.daysAgo)}
+                <SourceLabel r={r} /> · {r.segment} · {relativeTime(r.daysAgo)}
               </p>
             </div>
           </div>

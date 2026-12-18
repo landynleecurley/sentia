@@ -55,7 +55,7 @@ export function newSurvey(ctx: SurveyContext): Survey {
 
 /**
  * The live questionnaire for a program, or null for a listening program,
- * which collects reviews and posts rather than asking anything.
+ * which collects reviews rather than asking anything.
  */
 export function surveyFor(program: Program, ctx: SurveyContext): Survey | null {
   const name = program.name;

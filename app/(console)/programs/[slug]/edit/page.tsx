@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation';
 import { SurveyBuilder } from '@/components/console/SurveyBuilder';
 import { PROGRAMS, isListening, programSlug } from '@/lib/data';
 
-// Listening programs collect reviews and posts; there's no survey to edit.
+// Listening programs collect reviews; there's no survey to edit.
 const editable = PROGRAMS.filter((p) => !isListening(p));
 const find = (slug: string) => editable.find((p) => programSlug(p.name) === slug);
 

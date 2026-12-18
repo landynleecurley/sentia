@@ -255,10 +255,7 @@ export function draftReply(r: Response, voice: BrandVoice, tone: Tone, variant =
     // Public reply on someone else's platform: short, no name, no order or
     // account details, no paraphrase of the complaint (it's quoted in public),
     // and any follow-up moves to a private channel.
-    const privately =
-      r.channel === 'Social'
-        ? 'Please send us a direct message so we can look into it privately.'
-        : 'Please contact our support team privately so we can look into it.';
+    const privately = 'Please contact our support team privately so we can look into it.';
     if (r.sentiment === 'negative') {
       const ack =
         tone === 'Formal'

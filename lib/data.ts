@@ -1,7 +1,7 @@
 // Deterministic, seeded mock XM dataset so SSR and client render identically.
 
 export type Sentiment = 'positive' | 'neutral' | 'negative';
-export type Channel = 'Email' | 'Web' | 'In-app' | 'SMS' | 'Phone' | 'Social' | 'Review';
+export type Channel = 'Email' | 'Web' | 'In-app' | 'SMS' | 'Phone' | 'Review';
 export type MetricType = 'NPS' | 'CSAT' | 'CES';
 
 export type Response = {
@@ -32,7 +32,7 @@ export const THEMES = [
 ];
 
 export const SEGMENTS = ['West', 'Northeast', 'Midwest', 'South', 'International'];
-export const CHANNELS: Channel[] = ['Email', 'Web', 'In-app', 'SMS', 'Phone', 'Social', 'Review'];
+export const CHANNELS: Channel[] = ['Email', 'Web', 'In-app', 'SMS', 'Phone', 'Review'];
 
 export type Program = {
   name: string;
@@ -43,8 +43,8 @@ export type Program = {
   pausedDaysAgo?: number;
 };
 
-// Listening programs pick up reviews and posts people write unprompted: there
-// is no survey behind them and no invitation to respond to.
+// Listening programs pick up reviews people leave unprompted on review sites
+// and app stores: there is no survey behind them and no invitation to respond to.
 export const PROGRAMS: Program[] = [
   { name: 'Relationship NPS', metric: 'NPS', type: 'Relational' },
   { name: 'Post-purchase NPS', metric: 'NPS', type: 'Transactional' },
@@ -52,7 +52,7 @@ export const PROGRAMS: Program[] = [
   { name: 'Onboarding CES', metric: 'CES', type: 'Transactional' },
   { name: 'Website feedback', metric: 'CSAT', type: 'Always-on', pausedDaysAgo: 16 },
   { name: 'App store reviews', metric: 'CSAT', type: 'Listening' },
-  { name: 'Review sites & social', metric: 'CSAT', type: 'Listening' },
+  { name: 'Review sites', metric: 'CSAT', type: 'Listening' },
 ];
 
 export const isListening = (p: Program) => p.type === 'Listening';
@@ -77,7 +77,7 @@ const PROGRAM_MIX: Record<
   'Onboarding CES': { weight: 10, channels: [['In-app', 75], ['Email', 25]], rate: 26.8, lean: { pos: 0, neg: 0 }, hears: [] },
   'Website feedback': { weight: 18, channels: [['Web', 100]], rate: 6.2, lean: { pos: -0.08, neg: 0.03 }, hears: [] },
   'App store reviews': { weight: 5, channels: [['Review', 100]], rate: null, lean: { pos: 0.02, neg: 0.05 }, hears: [] },
-  'Review sites & social': { weight: 9, channels: [['Review', 55], ['Social', 45]], rate: null, lean: { pos: -0.14, neg: 0.13 }, hears: ['store', 'call'] },
+  'Review sites': { weight: 9, channels: [['Review', 100]], rate: null, lean: { pos: -0.14, neg: 0.13 }, hears: ['store', 'call'] },
 };
 
 type Verbatim = { t: string; s: Sentiment; th: string[]; at?: Setting };
@@ -412,7 +412,7 @@ export function sentimentSplit(rs: Response[]): { positive: number; neutral: num
 }
 export function responseRate(rs: Response[]): number | null {
   // Each program has its own invitation response rate; a mixed set averages
-  // them. Unprompted reviews and posts answer no invitation, so they don't
+  // them. Unprompted reviews answer no invitation, so they don't
   // count, and a set made only of them has no rate.
   const rates = rs.map((r) => PROGRAM_MIX[r.program]?.rate).filter((x): x is number => x != null);
   if (!rates.length) return null;
@@ -581,7 +581,6 @@ const METHOD: Record<Channel, string> = {
   'In-app': 'In-app survey',
   SMS: 'SMS survey',
   Phone: 'Phone survey',
-  Social: 'Social review',
   Review: 'Online review',
 };
 export function surveyMethod(r: Response): string {
@@ -664,14 +663,13 @@ export function checkoutDate(r: Response): string {
   return fmt(stampMs(r) - nights(r) * 86_400_000).date;
 }
 
-// Social / online reviews carry the platform they were imported from. The union
+// Online reviews carry the site they were imported from. The union
 // is a superset across verticals; each vertical config supplies its own whitelist.
-export type SocialSource =
+export type ReviewSite =
   | 'Google'
   | 'Trustpilot'
   | 'Amazon'
   | 'Facebook'
-  | 'Instagram'
   | 'Yelp'
   | 'Tripadvisor'
   | 'Booking.com'
@@ -680,8 +678,10 @@ export type SocialSource =
   | 'OpenTable'
   | 'DoorDash';
 
-// Default whitelist = clothing / e-commerce retail (the SoleStripe demo).
-export const RETAIL_SOURCES: SocialSource[] = ['Google', 'Trustpilot', 'Amazon', 'Facebook', 'Instagram', 'Yelp'];
+// Default whitelist = clothing / e-commerce retail (the SoleStripe demo): the
+// review sites the brand collects reviews from, most-heard-from first.
+// Facebook counts for its page reviews.
+export const RETAIL_SOURCES: ReviewSite[] = ['Google', 'Trustpilot', 'Amazon', 'Yelp', 'Facebook'];
 
 export function programSlug(name: string): string {
   return name

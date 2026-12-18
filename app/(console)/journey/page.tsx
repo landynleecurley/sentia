@@ -9,6 +9,7 @@ import { ReviewMark } from '@/components/console/ReviewMark';
 import { RESPONSES, SEGMENTS, relativeTime, scoreLabel, type Response } from '@/lib/data';
 import { journeyStages, stageResponses, stageSeries, type Health } from '@/lib/journey';
 import { useVertical } from '@/lib/vertical-context';
+import { SourceLabel } from '@/components/console/SourceLabel';
 
 const RANGES = [
   { d: 7, l: '7d' },
@@ -268,7 +269,7 @@ export default function JourneyPage() {
                   <div className="mt-1.5 flex flex-wrap items-center gap-2">
                     <SentimentTag sentiment={r.sentiment} />
                     <span className="text-xs text-muted">
-                      {r.customer} · {scoreLabel(r)} · {r.channel} · {relativeTime(r.daysAgo)}
+                      {r.customer} · {scoreLabel(r)} · <SourceLabel r={r} /> · {relativeTime(r.daysAgo)}
                     </span>
                   </div>
                 </div>
