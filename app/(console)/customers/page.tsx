@@ -18,6 +18,7 @@ import { ReviewMark } from '@/components/console/ReviewMark';
 import { SEGMENTS, type Sentiment } from '@/lib/data';
 import { useVertical } from '@/lib/vertical-context';
 import { customers, timeline, type TimelineEvent } from '@/lib/customers';
+import { SourceLabel } from '@/components/console/SourceLabel';
 
 type SortKey = 'interactions' | 'arr' | 'negatives' | 'recent';
 
@@ -224,7 +225,7 @@ function CustomersView({ initial }: { initial: string }) {
                         <p className="text-sm font-medium">{e.title}</p>
                         {e.kind === 'response' && <SentimentTag sentiment={e.response.sentiment} />}
                         <span className="text-xs text-muted">
-                          {e.response.channel} · {e.when}
+                          <SourceLabel r={e.response} /> · {e.when}
                         </span>
                       </div>
                       {e.detail && (

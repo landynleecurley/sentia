@@ -4,7 +4,6 @@ import { LuMessageSquareText } from 'react-icons/lu';
 import { TbDeviceMobileStar } from 'react-icons/tb';
 import {
   SiFacebook,
-  SiInstagram,
   SiYelp,
   SiTrustpilot,
   SiAirbnb,
@@ -26,7 +25,6 @@ const LOGO: Record<ResponseSource, { Icon?: IconType; color: string; mono?: stri
   Trustpilot: { Icon: SiTrustpilot, color: '#00B67A' },
   Amazon: { color: '#FF9900', mono: 'a' },
   Facebook: { Icon: SiFacebook, color: '#1877F2' },
-  Instagram: { Icon: SiInstagram, color: '#E4405F' },
   Yelp: { Icon: SiYelp, color: '#FF1A1A' },
   Tripadvisor: { Icon: SiTripadvisor, color: '#00AF87' },
   'Booking.com': { Icon: SiBookingdotcom, color: '#003B95' },

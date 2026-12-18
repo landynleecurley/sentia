@@ -24,6 +24,7 @@ import {
   SEGMENTS,
   type Response,
 } from '@/lib/data';
+import { SourceLabel } from '@/components/console/SourceLabel';
 
 const RANGES = [
   { d: 7, l: '7d' },
@@ -267,7 +268,7 @@ export default function OverviewPage() {
                   <span className="text-sm font-medium">{a.customer}</span>
                   <SentimentTag sentiment="negative" />
                   <span className="text-xs text-muted">
-                    {scoreLabel(a)} · {a.channel} · {relativeTime(a.daysAgo)}
+                    {scoreLabel(a)} · <SourceLabel r={a} /> · {relativeTime(a.daysAgo)}
                   </span>
                 </div>
                 <p className="mt-1 truncate text-sm text-muted">“{a.verbatim}”</p>

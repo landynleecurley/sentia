@@ -7,6 +7,7 @@ import { PageHead } from '@/components/console/PageHead';
 import { Card, SentimentTag, SentimentBar } from '@/components/console/ui';
 import { Sparkline } from '@/components/charts';
 import { RESPONSES, themeStats, relativeTime, scoreLabel } from '@/lib/data';
+import { SourceLabel } from '@/components/console/SourceLabel';
 
 const ALL = themeStats(RESPONSES);
 
@@ -178,7 +179,7 @@ function ThemesView({ initial }: { initial: string }) {
                   <div className="mt-1.5 flex flex-wrap items-center gap-2">
                     <SentimentTag sentiment={r.sentiment} />
                     <span className="text-xs text-muted">
-                      {r.customer} · {scoreLabel(r)} · {r.channel} · {relativeTime(r.daysAgo)}
+                      {r.customer} · {scoreLabel(r)} · <SourceLabel r={r} /> · {relativeTime(r.daysAgo)}
                     </span>
                   </div>
                 </div>
