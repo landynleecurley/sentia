@@ -134,7 +134,7 @@ export default function OverviewPage() {
           delta={cur.length - prev.length}
           color="var(--pos)"
           series={bucket(cur, (b) => b.length)}
-          footer={`${rate}% response rate · vs prior ${range} days`}
+          footer={`${rate === null ? 'Unprompted only' : `${rate}% survey response rate`} · vs prior ${range} days`}
         />
       </div>
 

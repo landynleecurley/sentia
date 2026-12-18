@@ -44,6 +44,9 @@ export type Vertical = {
   journeyStages: VerticalStage[];
   employeeDepartments: string[];
   segments: string[];
+  // Default survey wording: the moment a transactional survey follows, and the
+  // usual reasons customers give for their score.
+  survey: { moment: string; reasons: string[] };
 };
 
 const SEGMENTS = ['West', 'Northeast', 'Midwest', 'South', 'International'];
@@ -82,6 +85,7 @@ export const VERTICALS: Record<string, Vertical> = {
     ],
     employeeDepartments: ['Retail — Stores', 'Fulfillment & Warehouse', 'Customer Support', 'E-commerce', 'Merchandising', 'Marketing'],
     segments: SEGMENTS,
+    survey: { moment: 'purchase', reasons: ['Product quality', 'Delivery', 'Value for money', 'Checkout & site'] },
   },
 
   hotel: {
@@ -123,6 +127,7 @@ export const VERTICALS: Record<string, Vertical> = {
     ],
     employeeDepartments: ['Front Desk', 'Housekeeping', 'Food & Beverage', 'Guest Services', 'Maintenance', 'Sales & Events'],
     segments: SEGMENTS,
+    survey: { moment: 'stay', reasons: ['Staff & service', 'Room & facilities', 'Value for money', 'Check-in / out'] },
   },
 
   restaurant: {
@@ -164,6 +169,7 @@ export const VERTICALS: Record<string, Vertical> = {
     ],
     employeeDepartments: ['Kitchen', 'Front of House', 'Delivery', 'Bar', 'Host', 'Management'],
     segments: SEGMENTS,
+    survey: { moment: 'visit', reasons: ['Food & drink', 'Service', 'Value for money', 'Wait time'] },
   },
 };
 

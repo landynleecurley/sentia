@@ -8,64 +8,43 @@ import {
   RESPONSES,
   PROGRAMS,
   CHANNELS,
-  nps,
-  csat,
-  ces,
+  isListening,
+  isPaused,
   responseRate,
   programSlug,
-  type Response,
+  programScoreText,
+  programTrend,
+  relativeTime,
 } from '@/lib/data';
 
 export const metadata: Metadata = {
   title: 'Programs',
-  description: 'Survey and always-on listening programs with scores, trends and response rates.',
+  description: 'Survey and listening programs with scores, trends and response rates.',
 };
-
-const STATUS: Record<number, { label: string; cls: string }> = {
-  0: { label: 'Active', cls: 'bg-pos/10 text-pos' },
-  4: { label: 'Paused', cls: 'bg-neu/10 text-neu' },
-};
-
-function volume(rs: Response[], points = 8): number[] {
-  const span = Math.ceil(90 / points);
-  const out: number[] = [];
-  for (let p = points - 1; p >= 0; p--) {
-    out.push(rs.filter((r) => r.daysAgo >= p * span && r.daysAgo < (p + 1) * span).length);
-  }
-  return out;
-}
-
-function scoreText(metric: string, rs: Response[]) {
-  if (metric === 'NPS') {
-    const v = nps(rs);
-    return v > 0 ? `+${v}` : `${v}`;
-  }
-  if (metric === 'CSAT') return `${csat(rs).toFixed(1)}/5`;
-  return `${ces(rs).toFixed(1)}/7`;
-}
 
 export default function ProgramsPage() {
-  const rows = PROGRAMS.map((p, i) => {
+  const rows = PROGRAMS.map((p) => {
     const rs = RESPONSES.filter((r) => r.program === p.name);
     const channels = CHANNELS.filter((c) => rs.some((r) => r.channel === c)).slice(0, 4);
     return {
       ...p,
-      status: STATUS[i] ?? STATUS[0],
+      paused: isPaused(p),
+      listening: isListening(p),
       count: rs.length,
-      score: scoreText(p.metric, rs),
+      score: programScoreText(p.metric, rs),
       rate: responseRate(rs),
-      series: volume(rs),
+      series: programTrend(p, rs).map((t) => t.value),
       channels,
     };
   });
 
-  const active = rows.filter((r) => r.status.label === 'Active').length;
+  const active = rows.filter((r) => !r.paused).length;
 
   return (
     <div>
       <PageHead
         title="Programs"
-        subtitle="Your survey and always-on listening programs, over the last 90 days. A paused program keeps the responses it collected before pausing."
+        subtitle="Your survey and listening programs, over the last 90 days. A paused program keeps the responses it collected before pausing."
         actions={
           <Link
             href="/programs/new"
@@ -104,18 +83,31 @@ export default function ProgramsPage() {
                   {p.type} · {p.metric}
                 </p>
               </div>
-              <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${p.status.cls}`}>
-                {p.status.label}
+              <span
+                className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-medium ${p.paused ? 'bg-neu/10 text-neu-ink' : 'bg-pos/10 text-pos-ink'}`}
+              >
+                {p.paused ? `Paused ${relativeTime(p.pausedDaysAgo!)}` : 'Active'}
               </span>
             </div>
 
             <div className="mt-4 flex items-end justify-between">
               <div>
                 <p className="text-3xl font-semibold tracking-tight">{p.score}</p>
-                <p className="text-xs text-muted">current {p.metric}</p>
+                <p className="text-xs text-muted">
+                  {p.metric} {p.paused ? 'when paused' : 'now'}
+                  {p.metric === 'CES' && ' · lower is better'}
+                </p>
               </div>
-              <div className="w-28">
-                <Sparkline values={p.series} color="var(--brand)" className="h-9 w-full" />
+              <div className="w-28 text-right">
+                <Sparkline
+                  values={p.series}
+                  color="var(--brand)"
+                  className="h-9 w-full"
+                  label={`${p.metric} trend, ${p.paused ? 'until paused' : 'last 90 days'}`}
+                />
+                <p className="mt-0.5 text-[11px] text-muted">
+                  {p.paused ? 'Trend until paused' : '90-day trend'}
+                </p>
               </div>
             </div>
 
@@ -123,7 +115,9 @@ export default function ProgramsPage() {
               <span className="flex items-center gap-1.5 text-muted">
                 <MessagesSquare className="h-4 w-4" /> {p.count.toLocaleString()}
               </span>
-              <span className="text-muted">{p.rate}% response rate</span>
+              <span className="text-muted">
+                {p.rate === null ? 'Written unprompted, no invitations' : `${p.rate}% response rate`}
+              </span>
             </div>
 
             <div className="mt-3 flex flex-wrap gap-1.5">
