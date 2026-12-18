@@ -73,6 +73,7 @@ export type Citation = {
   sentiment: Sentiment;
   channel: Channel;
   program: string;
+  segment: string;
   exact: boolean;
 };
 
@@ -130,6 +131,7 @@ export function retrieve(r: Response): Retrieval {
     sentiment: x.sentiment,
     channel: x.channel,
     program: x.program,
+    segment: x.segment,
     exact: x.verbatim === r.verbatim,
   });
 

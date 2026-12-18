@@ -194,7 +194,7 @@ export default function AtRiskPage() {
                 <tr key={a.id} className="border-b last:border-0">
                   <td className="px-4 py-3">
                     <div className="flex items-center gap-3">
-                      <ReviewMark sentiment={a.sentiment} channel={a.channel} program={a.program} id={a.id} sources={vertical.reviewSources} className="h-8 w-8" />
+                      <ReviewMark sentiment={a.sentiment} channel={a.channel} program={a.program} id={a.id} segment={a.segment} sources={vertical} className="h-8 w-8" />
                       <div>
                         <Link
                           href={`/customers?c=${encodeURIComponent(a.customer)}`}

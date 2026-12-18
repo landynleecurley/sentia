@@ -1,36 +1,49 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Sentia
 
-## Getting Started
+An experience-management (XM) platform: it brings in customer feedback from every channel, makes sense of it, and helps teams act on it. This is a portfolio demo that runs on seeded sample data. Nothing is sent anywhere.
 
-First, run the development server:
+**Live demo:** https://sentia.landyncurley.com
+
+![Feedback list, with every response across surveys, review sites and app stores](docs/screenshots/feedback-list.jpg)
+
+## What's in it
+
+- **Feedback.** Every response in one list: surveys by email, SMS, web and in-app, plus reviews from sites such as Google, Trustpilot, Yelp, Tripadvisor and OpenTable, and from the App Store and Google Play. Each row shows where it came from, its store or property number, its score and alert status. You can filter by store, status and tag; reviews not tied to a store fall under "Central".
+- **Response pages.** Each response opens at its own address (`/feedback/<id>`). The page shows the customer and order record, what the review site shares about the reviewer, an activity log, the scores, and the comment with highlights.
+- **Sentence-level sentiment.** Comments are split into clauses and tagged positive, neutral or negative. Plain statements of fact get no tag. Topic words are marked, and you can correct a tag yourself.
+- **Respond.** Draft a reply with AI in your brand's voice, or start from a saved template with the customer's name and store filled in. You can also create your own templates.
+- **Close the loop.** Raise and close alerts, assign a response to a theme's action plan, add internal notes and comments, and subscribe. Everything you do shows in the list when you go back.
+- **Beyond feedback.** Overview dashboards, text analytics by theme, key drivers, journey maps, at-risk accounts, cases, employee experience and survey programs.
+- **Three industries.** Switch between clothing retail, hotels and restaurants. Labels, review sites, locations and products all follow.
+
+| | |
+|---|---|
+| ![A response page with the alert strip, customer and order information](docs/screenshots/response-page.jpg) | ![A comment split into a neutral clause and a negative clause](docs/screenshots/response-comment.jpg) |
+| A response opens as its own page | Sentiment by clause, with topics |
+| ![The Respond menu with AI, saved templates and a new template](docs/screenshots/respond-menu.jpg) | ![A Google review with what the review site shares about the reviewer](docs/screenshots/review-page.jpg) |
+| Respond with AI or a template | What each review site tells you |
+
+## Stack
+
+- Next.js 16 (App Router, Turbopack) and React 19
+- TypeScript
+- Tailwind CSS v4
+- `react-icons`
+
+The data is generated from a fixed seed in `lib/data.ts`, so every visit sees the same responses. What you change during a visit is held in the browser.
+
+## Develop
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open http://localhost:3000.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
-
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+```bash
+npm run lint
+npm run typecheck
+npm test
+npm run build
+```

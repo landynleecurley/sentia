@@ -20,7 +20,6 @@ export type VerticalLabels = {
   customer: string; // Customer / Guest / Diner
   location: string; // Store / Property / Restaurant
   detailTitle: string; // Order details / Stay information / Visit details
-  orderNumber: string; // Order number / Confirmation no / Reservation no
   orderNoun: string; // Order / Stay / Visit
   item: string; // Item / Room / Order
   units: string; // Units / Nights / Party size
@@ -33,8 +32,8 @@ export type Vertical = {
   defaultOrg: string;
   benchmarkCohort: string;
   reviewSources: ReviewSite[]; // review sites it collects reviews from, most-heard-from first
+  onlineSegment: string | null; // the segment that is an online-only store, if any
   labels: VerticalLabels;
-  orderPrefix: string;
   sizeUnit: string | null;
   products: string[];
   stores: Record<string, Store>;
@@ -58,17 +57,16 @@ export const VERTICALS: Record<string, Vertical> = {
     defaultOrg: 'SoleStripe',
     benchmarkCohort: 'Footwear & apparel retail',
     reviewSources: RETAIL_SOURCES,
+    onlineSegment: 'International', // SoleStripe.com
     labels: {
       customer: 'Customer',
       location: 'Store',
       detailTitle: 'Order details',
-      orderNumber: 'Order number',
       orderNoun: 'Order',
       item: 'Item',
       units: 'Units',
       acquisition: 'Acquisition',
     },
-    orderPrefix: 'SS-',
     sizeUnit: 'US',
     products: RETAIL_PRODUCTS,
     stores: RETAIL_STORES,
@@ -94,25 +92,24 @@ export const VERTICALS: Record<string, Vertical> = {
     defaultOrg: 'Aster Hotels',
     benchmarkCohort: 'Hotels & hospitality',
     reviewSources: ['Google', 'Booking.com', 'Tripadvisor', 'Expedia', 'Airbnb', 'Facebook'],
+    onlineSegment: null,
     labels: {
       customer: 'Guest',
       location: 'Property',
       detailTitle: 'Stay information',
-      orderNumber: 'Confirmation no',
       orderNoun: 'Stay',
       item: 'Room',
       units: 'Nights',
       acquisition: 'Booking source',
     },
-    orderPrefix: 'BW-',
     sizeUnit: null,
     products: ['Deluxe King', 'Standard Queen', 'Executive Suite', 'Twin Room', 'Junior Suite', 'Family Room', 'Ocean-view King', 'Studio'],
     stores: {
-      West: { id: 'BW-SD', name: 'Harborview Hotel', city: 'San Diego, USA' },
-      Northeast: { id: 'BW-NY', name: 'The Midtown', city: 'New York, USA' },
-      Midwest: { id: 'BW-CHI', name: 'Lakeside Suites', city: 'Chicago, USA' },
-      South: { id: 'BW-ATX', name: 'Congress House', city: 'Austin, USA' },
-      International: { id: 'BW-STR', name: 'Hôtel Métropole', city: 'Strasbourg, FR' },
+      West: { id: 'BW-SD', number: '2041', name: 'Harborview Hotel', city: 'San Diego, USA' },
+      Northeast: { id: 'BW-NY', number: '2017', name: 'The Midtown', city: 'New York, USA' },
+      Midwest: { id: 'BW-CHI', number: '2063', name: 'Lakeside Suites', city: 'Chicago, USA' },
+      South: { id: 'BW-ATX', number: '2088', name: 'Congress House', city: 'Austin, USA' },
+      International: { id: 'BW-STR', number: '3012', name: 'Hôtel Métropole', city: 'Strasbourg, FR' },
     },
     acquisition: ['Direct', 'Expedia', 'Booking.com', 'Corporate', 'Travel agent', 'Loyalty'],
     fulfillment: ['Room service', 'Front desk', 'Concierge', 'Housekeeping'],
@@ -136,25 +133,24 @@ export const VERTICALS: Record<string, Vertical> = {
     defaultOrg: 'Marisol',
     benchmarkCohort: 'Restaurants & dining',
     reviewSources: ['Google', 'Yelp', 'OpenTable', 'Tripadvisor', 'DoorDash', 'Facebook'],
+    onlineSegment: null,
     labels: {
       customer: 'Diner',
       location: 'Restaurant',
       detailTitle: 'Visit details',
-      orderNumber: 'Reservation no',
       orderNoun: 'Visit',
       item: 'Order',
       units: 'Party size',
       acquisition: 'Discovery',
     },
-    orderPrefix: 'RES-',
     sizeUnit: null,
     products: ['Dinner service', 'Weekend brunch', 'Tasting menu', 'Delivery order', 'Private dining', 'Bar seating', 'Lunch special', 'Happy hour'],
     stores: {
-      West: { id: 'R-SD', name: 'Marisol — Gaslamp', city: 'San Diego, USA' },
-      Northeast: { id: 'R-NY', name: 'Marisol — SoHo', city: 'New York, USA' },
-      Midwest: { id: 'R-CHI', name: 'Marisol — River North', city: 'Chicago, USA' },
-      South: { id: 'R-ATX', name: 'Marisol — South Congress', city: 'Austin, USA' },
-      International: { id: 'R-PAR', name: 'Marisol — Le Marais', city: 'Paris, FR' },
+      West: { id: 'R-SD', number: '01', name: 'Marisol — Gaslamp', city: 'San Diego, USA' },
+      Northeast: { id: 'R-NY', number: '02', name: 'Marisol — SoHo', city: 'New York, USA' },
+      Midwest: { id: 'R-CHI', number: '03', name: 'Marisol — River North', city: 'Chicago, USA' },
+      South: { id: 'R-ATX', number: '04', name: 'Marisol — South Congress', city: 'Austin, USA' },
+      International: { id: 'R-PAR', number: '05', name: 'Marisol — Le Marais', city: 'Paris, FR' },
     },
     acquisition: ['Walk-in', 'OpenTable', 'Google', 'Instagram', 'Referral', 'Loyalty app'],
     fulfillment: ['Dine-in', 'Takeout', 'Delivery', 'Curbside'],

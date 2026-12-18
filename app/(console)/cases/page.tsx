@@ -246,7 +246,7 @@ function CaseDetail({
 
         <div className="flex-1 overflow-y-auto p-5">
           <div className="flex items-center gap-3">
-            <ReviewMark sentiment={r.sentiment} channel={r.channel} program={r.program} id={r.id} sources={vertical.reviewSources} className="h-11 w-11" />
+            <ReviewMark sentiment={r.sentiment} channel={r.channel} program={r.program} id={r.id} segment={r.segment} sources={vertical} className="h-11 w-11" />
             <div>
               <p className="font-medium">{r.customer}</p>
               <p className="text-xs text-muted">
