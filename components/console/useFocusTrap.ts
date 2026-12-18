@@ -21,7 +21,8 @@ export function useFocusTrap<T extends HTMLElement>(onClose: () => void) {
     const trigger = document.activeElement as HTMLElement | null;
 
     const items = () => Array.from(node.querySelectorAll<HTMLElement>(FOCUSABLE));
-    (items()[0] ?? node).focus();
+    // An element marked data-autofocus takes first focus; otherwise the first focusable one.
+    (node.querySelector<HTMLElement>('[data-autofocus]') ?? items()[0] ?? node).focus();
 
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {

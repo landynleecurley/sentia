@@ -153,7 +153,7 @@ function CustomersView({ initial }: { initial: string }) {
                   c.name === sel?.name ? 'bg-brand-soft' : 'hover:bg-black/[0.015]'
                 }`}
               >
-                <ReviewMark sentiment={c.sentiment} channel={c.latest.channel} program={c.latest.program} id={c.latest.id} sources={vertical.reviewSources} className="h-8 w-8" />
+                <ReviewMark sentiment={c.sentiment} channel={c.latest.channel} program={c.latest.program} id={c.latest.id} segment={c.latest.segment} sources={vertical} className="h-8 w-8" />
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-medium">{c.name}</p>
                   <p className="truncate text-xs text-muted">
@@ -176,7 +176,7 @@ function CustomersView({ initial }: { initial: string }) {
             <Card className="p-5">
               <div className="flex flex-wrap items-start justify-between gap-4">
                 <div className="flex items-center gap-4">
-                  <ReviewMark sentiment={sel.sentiment} channel={sel.latest.channel} program={sel.latest.program} id={sel.latest.id} sources={vertical.reviewSources} className="h-12 w-12" />
+                  <ReviewMark sentiment={sel.sentiment} channel={sel.latest.channel} program={sel.latest.program} id={sel.latest.id} segment={sel.latest.segment} sources={vertical} className="h-12 w-12" />
                   <div>
                     <h2 className="text-xl font-semibold">{sel.name}</h2>
                     <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted">

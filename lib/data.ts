@@ -518,15 +518,17 @@ export function scoreLabel(r: Response): string {
 
 const idn = (r: Response) => Number(r.id.slice(1));
 
-export type Store = { id: string; name: string; city: string };
+// `number` is the location's own number (store #, property #), shown in place
+// of an order number so a response is traced to where it happened.
+export type Store = { id: string; number: string; name: string; city: string };
 
 // SoleStripe stores / channels — the retail default (overridable per vertical).
 export const RETAIL_STORES: Record<string, Store> = {
-  West: { id: 'SS-SD', name: 'SoleStripe San Diego', city: 'San Diego, USA' },
-  Northeast: { id: 'SS-SOHO', name: 'SoleStripe SoHo', city: 'New York, USA' },
-  Midwest: { id: 'SS-CHI', name: 'SoleStripe Chicago', city: 'Chicago, USA' },
-  South: { id: 'SS-ATX', name: 'SoleStripe Austin', city: 'Austin, USA' },
-  International: { id: 'SS-COM', name: 'SoleStripe.com', city: 'Online' },
+  West: { id: 'SS-SD', number: '101', name: 'SoleStripe San Diego', city: 'San Diego, USA' },
+  Northeast: { id: 'SS-SOHO', number: '114', name: 'SoleStripe SoHo', city: 'New York, USA' },
+  Midwest: { id: 'SS-CHI', number: '122', name: 'SoleStripe Chicago', city: 'Chicago, USA' },
+  South: { id: 'SS-ATX', number: '137', name: 'SoleStripe Austin', city: 'Austin, USA' },
+  International: { id: 'SS-COM', number: '900', name: 'SoleStripe.com', city: 'Online' },
 };
 export function propertyOf(r: Response, stores: Record<string, Store> = RETAIL_STORES): Store {
   return stores[r.segment] ?? Object.values(stores)[0];
@@ -541,10 +543,6 @@ export function productOf(r: Response, products: string[] = RETAIL_PRODUCTS, siz
 export const RETAIL_FULFILLMENT = ['Standard shipping', 'Express shipping', 'Store pickup', 'Same-day delivery'];
 export function fulfillment(r: Response, pool: string[] = RETAIL_FULFILLMENT): string {
   return pool[idn(r) % pool.length];
-}
-
-export function orderNumber(r: Response, prefix = 'SS-'): string {
-  return `${prefix}${100000 + ((idn(r) * 98765) % 900000)}`;
 }
 
 export function guestName(r: Response): string {
@@ -568,11 +566,14 @@ export function serviceScore(r: Response): number | null {
   return Math.min(10, Math.max(1, base + delta));
 }
 
-export function npsSegmentLabel(r: Response): string {
-  const s = overallScore(r);
-  if (s >= 9) return 'Promoters (9,10)';
-  if (s >= 7) return 'Passives (7,8)';
-  return 'Detractors (0-6)';
+// The segment a score falls in, named for its own metric: NPS has promoters
+// and detractors, CSAT satisfied customers, CES effort (lower is better).
+export function scoreSegment(r: Response): [string, string] {
+  if (r.metric === 'NPS')
+    return ['Net Promoter Segment', r.score >= 9 ? 'Promoter (9–10)' : r.score >= 7 ? 'Passive (7–8)' : 'Detractor (0–6)'];
+  if (r.metric === 'CSAT')
+    return ['Satisfaction', r.score >= 4 ? 'Satisfied (4–5)' : r.score === 3 ? 'Neutral (3)' : 'Dissatisfied (1–2)'];
+  return ['Effort', r.score <= 3 ? 'Low effort (1–3)' : r.score === 4 ? 'Neutral (4)' : 'High effort (5–7)'];
 }
 
 const METHOD: Record<Channel, string> = {
@@ -635,14 +636,17 @@ export function nights(r: Response): number {
 // Absolute dates count back from the build date (TODAY_MS above).
 const BASE_DATE_MS = TODAY_MS;
 const pad = (n: number) => (n < 10 ? `0${n}` : `${n}`);
-function fmt(ms: number): { date: string; time: string; dateTime: string } {
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+function fmt(ms: number): { date: string; time: string; dateTime: string; long: string } {
   const d = new Date(ms);
   const date = `${pad(d.getUTCMonth() + 1)}/${pad(d.getUTCDate())}/${d.getUTCFullYear()}`;
   let h = d.getUTCHours();
   const ap = h < 12 ? 'AM' : 'PM';
   h = h % 12 || 12;
   const time = `${h}:${pad(d.getUTCMinutes())} ${ap}`;
-  return { date, time, dateTime: `${date}, ${time}` };
+  // Written out, for a comment's byline: "December 14, 2026, 3:03 PM".
+  const long = `${MONTHS[d.getUTCMonth()]} ${d.getUTCDate()}, ${d.getUTCFullYear()}, ${time}`;
+  return { date, time, dateTime: `${date}, ${time}`, long };
 }
 // Time of day a response arrived, in minutes after midnight Pacific: 7am–10pm
 // on past days; today, only times before the build so nothing is in the future.
