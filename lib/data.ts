@@ -34,27 +34,53 @@ export const THEMES = [
 export const SEGMENTS = ['West', 'Northeast', 'Midwest', 'South', 'International'];
 export const CHANNELS: Channel[] = ['Email', 'Web', 'In-app', 'SMS', 'Phone', 'Social', 'Review'];
 
-export const PROGRAMS: { name: string; metric: MetricType; type: string }[] = [
+export type Program = {
+  name: string;
+  metric: MetricType;
+  type: 'Relational' | 'Transactional' | 'Always-on' | 'Listening';
+  // A paused program stopped collecting this many days ago; what it collected
+  // before then stays.
+  pausedDaysAgo?: number;
+};
+
+// Listening programs pick up reviews and posts people write unprompted: there
+// is no survey behind them and no invitation to respond to.
+export const PROGRAMS: Program[] = [
   { name: 'Relationship NPS', metric: 'NPS', type: 'Relational' },
   { name: 'Post-purchase NPS', metric: 'NPS', type: 'Transactional' },
   { name: 'Support CSAT', metric: 'CSAT', type: 'Transactional' },
   { name: 'Onboarding CES', metric: 'CES', type: 'Transactional' },
-  { name: 'Website feedback', metric: 'CSAT', type: 'Always-on' },
-  { name: 'App store review', metric: 'CSAT', type: 'Always-on' },
+  { name: 'Website feedback', metric: 'CSAT', type: 'Always-on', pausedDaysAgo: 16 },
+  { name: 'App store reviews', metric: 'CSAT', type: 'Listening' },
+  { name: 'Review sites & social', metric: 'CSAT', type: 'Listening' },
 ];
 
+export const isListening = (p: Program) => p.type === 'Listening';
+export const isPaused = (p: Program) => p.pausedDaysAgo !== undefined;
+
+// Where a comment could have come from. Untagged comments fit any program;
+// 'store' ones describe a visit and 'call' ones a phone call, so they only
+// turn up in programs that hear about those.
+type Setting = 'store' | 'call';
+
 // How each program is distributed: its share of all responses, the channels it
-// collects on, and the share of invitations that come back.
-const PROGRAM_MIX: Record<string, { weight: number; channels: [Channel, number][]; rate: number }> = {
-  'Relationship NPS': { weight: 12, channels: [['Email', 70], ['In-app', 20], ['SMS', 10]], rate: 18.4 },
-  'Post-purchase NPS': { weight: 28, channels: [['Email', 50], ['SMS', 30], ['In-app', 20]], rate: 31.7 },
-  'Support CSAT': { weight: 20, channels: [['Phone', 45], ['Email', 30], ['SMS', 25]], rate: 42.3 },
-  'Onboarding CES': { weight: 10, channels: [['In-app', 75], ['Email', 25]], rate: 26.8 },
-  'Website feedback': { weight: 18, channels: [['Web', 100]], rate: 6.2 },
-  'App store review': { weight: 12, channels: [['Review', 55], ['Social', 45]], rate: 11.5 },
+// collects on, the share of invitations that come back (null when nobody was
+// invited), how its sentiment leans from the company-wide mix, and which
+// settings its comments can describe.
+const PROGRAM_MIX: Record<
+  string,
+  { weight: number; channels: [Channel, number][]; rate: number | null; lean: { pos: number; neg: number }; hears: Setting[] }
+> = {
+  'Relationship NPS': { weight: 12, channels: [['Email', 70], ['In-app', 20], ['SMS', 10]], rate: 18.4, lean: { pos: -0.05, neg: 0.02 }, hears: ['store', 'call'] },
+  'Post-purchase NPS': { weight: 28, channels: [['Email', 50], ['SMS', 30], ['In-app', 20]], rate: 31.7, lean: { pos: 0.06, neg: -0.03 }, hears: ['store'] },
+  'Support CSAT': { weight: 20, channels: [['Phone', 45], ['Email', 30], ['SMS', 25]], rate: 42.3, lean: { pos: 0.12, neg: -0.06 }, hears: ['call'] },
+  'Onboarding CES': { weight: 10, channels: [['In-app', 75], ['Email', 25]], rate: 26.8, lean: { pos: 0, neg: 0 }, hears: [] },
+  'Website feedback': { weight: 18, channels: [['Web', 100]], rate: 6.2, lean: { pos: -0.08, neg: 0.03 }, hears: [] },
+  'App store reviews': { weight: 5, channels: [['Review', 100]], rate: null, lean: { pos: 0.02, neg: 0.05 }, hears: [] },
+  'Review sites & social': { weight: 9, channels: [['Review', 55], ['Social', 45]], rate: null, lean: { pos: -0.14, neg: 0.13 }, hears: ['store', 'call'] },
 };
 
-type Verbatim = { t: string; s: Sentiment; th: string[] };
+type Verbatim = { t: string; s: Sentiment; th: string[]; at?: Setting };
 
 const POSITIVE: Verbatim[] = [
   { t: 'The rep went out of their way to sort my issue — genuinely impressed.', s: 'positive', th: ['Staff friendliness', 'Communication'] },
@@ -63,14 +89,14 @@ const POSITIVE: Verbatim[] = [
   { t: "Easiest return I've ever done — no questions asked.", s: 'positive', th: ['Returns process', 'Ease of use'] },
   { t: "Great value for what you pay. I'll definitely be back.", s: 'positive', th: ['Value for money'] },
   { t: 'The app is fast and everything is exactly where I expect it.', s: 'positive', th: ['App performance', 'Ease of use'] },
-  { t: 'Friendly team and I was in and out in minutes.', s: 'positive', th: ['Staff friendliness', 'Wait times'] },
+  { t: 'Friendly team and I was in and out in minutes.', s: 'positive', th: ['Staff friendliness', 'Wait times'], at: 'store' },
   { t: 'Product exceeded expectations — feels genuinely premium.', s: 'positive', th: ['Product quality'] },
   { t: 'Support answered in under a minute. Love that.', s: 'positive', th: ['Wait times', 'Staff friendliness'] },
   { t: 'Really intuitive — setup took me about two minutes.', s: 'positive', th: ['Ease of use'] },
   { t: 'Tracking updates were spot on, I knew exactly when it would land.', s: 'positive', th: ['Communication', 'Delivery speed'] },
   { t: 'Apple Pay at checkout made it a ten-second purchase.', s: 'positive', th: ['Checkout flow'] },
-  { t: 'Jess at the front desk remembered my last order. Small thing, big difference.', s: 'positive', th: ['Staff friendliness'] },
-  { t: 'Exchanged for a different size in store, took five minutes.', s: 'positive', th: ['Returns process', 'Wait times'] },
+  { t: 'Jess at the front desk remembered my last order. Small thing, big difference.', s: 'positive', th: ['Staff friendliness'], at: 'store' },
+  { t: 'Exchanged for a different size in store, took five minutes.', s: 'positive', th: ['Returns process', 'Wait times'], at: 'store' },
   { t: 'The new app update is noticeably snappier.', s: 'positive', th: ['App performance'] },
   { t: 'Third order this year and every one has been flawless.', s: 'positive', th: ['Product quality', 'Delivery speed'] },
   { t: 'The sale price made it a no-brainer, and it still feels high-end.', s: 'positive', th: ['Value for money', 'Product quality'] },
@@ -78,28 +104,28 @@ const POSITIVE: Verbatim[] = [
   { t: 'Found what I wanted in two taps with the filters.', s: 'positive', th: ['Ease of use', 'App performance'] },
   { t: 'Same-day delivery actually arrived the same day. Impressive.', s: 'positive', th: ['Delivery speed'] },
   { t: 'Return label was in the box already. Why doesn’t everyone do this?', s: 'positive', th: ['Returns process'] },
-  { t: 'The staff gave honest advice instead of upselling me.', s: 'positive', th: ['Staff friendliness', 'Value for money'] },
+  { t: 'The staff gave honest advice instead of upselling me.', s: 'positive', th: ['Staff friendliness', 'Value for money'], at: 'store' },
   { t: 'Refund hit my card two days after drop-off.', s: 'positive', th: ['Returns process', 'Communication'] },
   { t: 'Loyalty points covered half my order — nice surprise.', s: 'positive', th: ['Value for money'] },
-  { t: 'Clean store, short line, helpful people. Exactly what you want.', s: 'positive', th: ['Wait times', 'Staff friendliness'] },
+  { t: 'Clean store, short line, helpful people. Exactly what you want.', s: 'positive', th: ['Wait times', 'Staff friendliness'], at: 'store' },
   { t: 'Saved card and address meant checkout took seconds.', s: 'positive', th: ['Checkout flow', 'Ease of use'] },
   { t: 'Packaging was great and nothing was damaged.', s: 'positive', th: ['Product quality', 'Delivery speed'] },
   { t: 'They followed up a week later to make sure everything fit. Classy.', s: 'positive', th: ['Communication'] },
   { t: 'The size guide was accurate for once.', s: 'positive', th: ['Product quality', 'Ease of use'] },
-  { t: 'Got a real person on the phone straight away.', s: 'positive', th: ['Wait times', 'Communication'] },
+  { t: 'Got a real person on the phone straight away.', s: 'positive', th: ['Wait times', 'Communication'], at: 'call' },
   { t: 'Price matched a competitor without any fuss.', s: 'positive', th: ['Value for money', 'Staff friendliness'] },
   { t: 'Wore them for a month straight and they still look new.', s: 'positive', th: ['Product quality'] },
   { t: 'Checkout is so much smoother since the redesign.', s: 'positive', th: ['Checkout flow'] },
   { t: 'Order confirmation, shipping and delivery emails were all clear and timely.', s: 'positive', th: ['Communication', 'Delivery speed'] },
   { t: 'Super easy to swap colors through the app.', s: 'positive', th: ['Returns process', 'App performance'] },
-  { t: 'Staff in the Austin store are the best — always patient.', s: 'positive', th: ['Staff friendliness'] },
+  { t: 'Staff in the Austin store are the best — always patient.', s: 'positive', th: ['Staff friendliness'], at: 'store' },
   { t: 'Quality for the price beats anything at the mall.', s: 'positive', th: ['Value for money', 'Product quality'] },
   { t: 'App remembered my size so I never have to look it up.', s: 'positive', th: ['Ease of use', 'App performance'] },
-  { t: 'Pickup order was ready before I even got the notification.', s: 'positive', th: ['Wait times', 'Delivery speed'] },
+  { t: 'Pickup order was ready before I even got the notification.', s: 'positive', th: ['Wait times', 'Delivery speed'], at: 'store' },
   { t: 'Support explained the delay honestly and threw in free shipping.', s: 'positive', th: ['Communication', 'Value for money'] },
   { t: 'Smooth from start to finish. No notes.', s: 'positive', th: ['Ease of use'] },
   { t: 'They fixed the stitching under warranty, no hassle.', s: 'positive', th: ['Product quality', 'Returns process'] },
-  { t: 'The associate grabbed three sizes so I didn’t have to wait.', s: 'positive', th: ['Staff friendliness', 'Wait times'] },
+  { t: 'The associate grabbed three sizes so I didn’t have to wait.', s: 'positive', th: ['Staff friendliness', 'Wait times'], at: 'store' },
   { t: 'Checkout with PayPal worked first time, every time.', s: 'positive', th: ['Checkout flow'] },
   { t: 'Fast, friendly and exactly as described.', s: 'positive', th: ['Delivery speed', 'Staff friendliness'] },
 ];
@@ -109,47 +135,47 @@ const NEUTRAL: Verbatim[] = [
   { t: 'Decent experience, though the app felt a little slow.', s: 'neutral', th: ['App performance'] },
   { t: 'Got what I needed. Checkout was a bit clunky.', s: 'neutral', th: ['Checkout flow'] },
   { t: 'Okay overall. Delivery was about what I expected.', s: 'neutral', th: ['Delivery speed'] },
-  { t: 'Staff were pleasant enough, but the store was busy.', s: 'neutral', th: ['Staff friendliness', 'Wait times'] },
+  { t: 'Staff were pleasant enough, but the store was busy.', s: 'neutral', th: ['Staff friendliness', 'Wait times'], at: 'store' },
   { t: 'Works, but the return steps could be a lot clearer.', s: 'neutral', th: ['Returns process', 'Communication'] },
   { t: 'Good product, a little pricey for what it is.', s: 'neutral', th: ['Value for money', 'Product quality'] },
   { t: 'Delivery took the full five days. Fine, not fast.', s: 'neutral', th: ['Delivery speed'] },
   { t: 'Had to log in twice but got there in the end.', s: 'neutral', th: ['App performance', 'Ease of use'] },
-  { t: 'Nice enough store. Hard to find someone to help though.', s: 'neutral', th: ['Staff friendliness'] },
+  { t: 'Nice enough store. Hard to find someone to help though.', s: 'neutral', th: ['Staff friendliness'], at: 'store' },
   { t: 'Return was processed, just took longer than I hoped.', s: 'neutral', th: ['Returns process'] },
   { t: 'Search results were a bit hit and miss.', s: 'neutral', th: ['Ease of use'] },
   { t: 'Shipping emails were vague on the actual delivery day.', s: 'neutral', th: ['Communication', 'Delivery speed'] },
   { t: 'Quality is good, sizing runs a little small.', s: 'neutral', th: ['Product quality'] },
-  { t: 'Waited about ten minutes at the register. Not terrible.', s: 'neutral', th: ['Wait times'] },
+  { t: 'Waited about ten minutes at the register. Not terrible.', s: 'neutral', th: ['Wait times'], at: 'store' },
   { t: 'Promo code wouldn’t apply until I refreshed.', s: 'neutral', th: ['Checkout flow', 'Value for money'] },
   { t: 'Support solved it but I had to explain twice.', s: 'neutral', th: ['Communication', 'Staff friendliness'] },
   { t: 'App is fine, the website is easier to use.', s: 'neutral', th: ['App performance', 'Ease of use'] },
   { t: 'Average experience — I’d shop again if the price is right.', s: 'neutral', th: ['Value for money'] },
   { t: 'Order arrived split into two boxes on different days.', s: 'neutral', th: ['Delivery speed', 'Communication'] },
   { t: 'Product is nice, the box was a bit beaten up.', s: 'neutral', th: ['Product quality', 'Delivery speed'] },
-  { t: 'Store pickup worked, the desk was just hard to find.', s: 'neutral', th: ['Ease of use', 'Wait times'] },
+  { t: 'Store pickup worked, the desk was just hard to find.', s: 'neutral', th: ['Ease of use', 'Wait times'], at: 'store' },
   { t: 'Checkout asked for my address three times.', s: 'neutral', th: ['Checkout flow'] },
-  { t: 'Fine overall. Hold music could be shorter.', s: 'neutral', th: ['Wait times'] },
+  { t: 'Fine overall. Hold music could be shorter.', s: 'neutral', th: ['Wait times'], at: 'call' },
   { t: 'Exchange was okay, but I paid return shipping.', s: 'neutral', th: ['Returns process', 'Value for money'] },
 ];
 
 const NEGATIVE: Verbatim[] = [
-  { t: 'Waited 40 minutes and no one even acknowledged me.', s: 'negative', th: ['Wait times', 'Staff friendliness'] },
+  { t: 'Waited 40 minutes and no one even acknowledged me.', s: 'negative', th: ['Wait times', 'Staff friendliness'], at: 'store' },
   { t: 'Way overpriced for the quality you actually get.', s: 'negative', th: ['Value for money', 'Product quality'] },
-  { t: 'Returns were a nightmare — it took three separate calls.', s: 'negative', th: ['Returns process', 'Communication'] },
+  { t: 'Returns were a nightmare — it took three separate calls.', s: 'negative', th: ['Returns process', 'Communication'], at: 'call' },
   { t: 'Item arrived damaged and support never replied.', s: 'negative', th: ['Product quality', 'Communication'] },
-  { t: "Rude staff and a huge line. Won't be back.", s: 'negative', th: ['Staff friendliness', 'Wait times'] },
+  { t: "Rude staff and a huge line. Won't be back.", s: 'negative', th: ['Staff friendliness', 'Wait times'], at: 'store' },
   { t: 'Nobody told me it was backordered until I chased them.', s: 'negative', th: ['Communication'] },
   { t: 'Sole started peeling after three weeks.', s: 'negative', th: ['Product quality'] },
-  { t: 'On hold for 25 minutes, then the call dropped.', s: 'negative', th: ['Wait times', 'Communication'] },
+  { t: 'On hold for 25 minutes, then the call dropped.', s: 'negative', th: ['Wait times', 'Communication'], at: 'call' },
   { t: 'Refund still hasn’t shown up after two weeks.', s: 'negative', th: ['Returns process'] },
-  { t: 'The associate rolled their eyes when I asked for another size.', s: 'negative', th: ['Staff friendliness'] },
+  { t: 'The associate rolled their eyes when I asked for another size.', s: 'negative', th: ['Staff friendliness'], at: 'store' },
   { t: 'Charged me for shipping that was supposed to be free.', s: 'negative', th: ['Value for money', 'Checkout flow'] },
   { t: 'Wrong color arrived and I had to pay to send it back.', s: 'negative', th: ['Returns process', 'Product quality'] },
   { t: 'Chat bot went in circles and never got me to a person.', s: 'negative', th: ['Communication', 'Ease of use'] },
-  { t: 'Store said they’d call when my size came in. They didn’t.', s: 'negative', th: ['Communication', 'Staff friendliness'] },
+  { t: 'Store said they’d call when my size came in. They didn’t.', s: 'negative', th: ['Communication', 'Staff friendliness'], at: 'store' },
   { t: 'Price dropped a day after I bought and they wouldn’t adjust it.', s: 'negative', th: ['Value for money'] },
   { t: 'Couldn’t figure out how to start a return in the app.', s: 'negative', th: ['Returns process', 'Ease of use'] },
-  { t: 'Line out the door and only one register open.', s: 'negative', th: ['Wait times'] },
+  { t: 'Line out the door and only one register open.', s: 'negative', th: ['Wait times'], at: 'store' },
   { t: 'Seams split the first time I wore them.', s: 'negative', th: ['Product quality'] },
   { t: 'Every page takes forever to load on my phone.', s: 'negative', th: ['App performance'] },
   { t: 'Support closed my ticket without fixing anything.', s: 'negative', th: ['Communication', 'Staff friendliness'] },
@@ -244,18 +270,23 @@ function build(): Response[] {
     return items[items.length - 1][0];
   };
   // A shuffled bag cycles through every verbatim before any repeats, so a page
-  // of recent feedback never shows the same comment twice.
+  // of recent feedback never shows the same comment twice. A draw takes the
+  // next comment the program could plausibly hear; the ones it skips stay
+  // queued for other programs.
   const bag = (pool: Verbatim[]) => {
     let queue: Verbatim[] = [];
-    return () => {
-      if (!queue.length) {
-        queue = [...pool];
-        for (let i = queue.length - 1; i > 0; i--) {
-          const j = Math.floor(rnd() * (i + 1));
-          [queue[i], queue[j]] = [queue[j], queue[i]];
-        }
+    const shuffled = () => {
+      const q = [...pool];
+      for (let i = q.length - 1; i > 0; i--) {
+        const j = Math.floor(rnd() * (i + 1));
+        [q[i], q[j]] = [q[j], q[i]];
       }
-      return queue.pop()!;
+      return q;
+    };
+    return (hears: Setting[]) => {
+      const fits = (v: Verbatim) => !v.at || hears.includes(v.at);
+      if (!queue.some(fits)) queue = [...shuffled(), ...queue];
+      for (let i = queue.length - 1; ; i--) if (fits(queue[i])) return queue.splice(i, 1)[0];
     };
   };
   const nextPos = bag(POSITIVE);
@@ -276,10 +307,16 @@ function build(): Response[] {
     name,
     segment: weighted<string>([['West', 26], ['Northeast', 24], ['Midwest', 16], ['South', 18], ['International', 16]]),
   }));
-  const programs = PROGRAMS.map((p) => [p, PROGRAM_MIX[p.name].weight] as [(typeof PROGRAMS)[number], number]);
+  const programsOn = (d: number) =>
+    PROGRAMS.filter((p) => d >= (p.pausedDaysAgo ?? 0)).map((p) => [p, PROGRAM_MIX[p.name].weight] as [Program, number]);
 
-  const scoreFor = (metric: MetricType, s: Sentiment) => {
+  const scoreFor = (program: Program, s: Sentiment) => {
+    const metric = program.metric;
     if (metric === 'NPS') return s === 'positive' ? int(9, 10) : s === 'neutral' ? int(7, 8) : int(0, 6);
+    // Public star ratings bunch at the ends: people who bother to post mostly
+    // give five stars or one.
+    if (metric === 'CSAT' && isListening(program))
+      return s === 'positive' ? (rnd() < 0.8 ? 5 : 4) : s === 'neutral' ? 3 : rnd() < 0.8 ? 1 : 2;
     if (metric === 'CSAT') return s === 'positive' ? int(4, 5) : s === 'neutral' ? 3 : int(1, 2);
     return s === 'positive' ? int(1, 2) : s === 'neutral' ? int(3, 4) : int(5, 7); // CES: higher = worse
   };
@@ -294,11 +331,13 @@ function build(): Response[] {
     const weekend = weekday === 0 || weekday === 6;
     const volume = Math.round((weekend ? 8 : 12) + (89 - d) / 30 + rnd() * 3);
     const mix = mixFor(d);
+    const programs = programsOn(d);
     for (let k = 0; k < volume; k++) {
       const program = weighted(programs);
+      const { lean, hears } = PROGRAM_MIX[program.name];
       const c = carry.get(program.name)!;
-      c.pos += mix.pos;
-      c.neg += mix.neg;
+      c.pos += mix.pos + lean.pos;
+      c.neg += mix.neg + lean.neg;
       let sentiment: Sentiment = 'neutral';
       if (c.neg >= 0.5 && c.neg >= c.pos) {
         sentiment = 'negative';
@@ -308,11 +347,11 @@ function build(): Response[] {
         c.pos -= 1;
       }
       let v: Verbatim;
-      if (sentiment === 'positive') v = nextPos();
-      else if (sentiment === 'neutral') v = nextNeu();
-      else if (rnd() < mix.incident * 0.85) v = nextIncident();
-      else if (rnd() < mix.delivery * 0.6) v = nextDelivery();
-      else v = nextNeg();
+      if (sentiment === 'positive') v = nextPos(hears);
+      else if (sentiment === 'neutral') v = nextNeu(hears);
+      else if (rnd() < mix.incident * 0.85) v = nextIncident(hears);
+      else if (rnd() < mix.delivery * 0.6) v = nextDelivery(hears);
+      else v = nextNeg(hears);
 
       const customer = customers[Math.floor(Math.pow(rnd(), 1.3) * customers.length)];
       out.push({
@@ -321,7 +360,7 @@ function build(): Response[] {
         channel: weighted(PROGRAM_MIX[program.name].channels),
         program: program.name,
         metric: program.metric,
-        score: scoreFor(program.metric, sentiment),
+        score: scoreFor(program, sentiment),
         sentiment,
         verbatim: v.t,
         themes: v.th,
@@ -371,11 +410,47 @@ export function sentimentSplit(rs: Response[]): { positive: number; neutral: num
     negative: Math.round((rs.filter((r) => r.sentiment === 'negative').length / t) * 100),
   };
 }
-export function responseRate(rs: Response[]): number {
-  // Each program has its own invitation response rate; a mixed set averages them.
-  if (!rs.length) return 0;
-  const sum = rs.reduce((s, r) => s + (PROGRAM_MIX[r.program]?.rate ?? 25), 0);
-  return Math.round((sum / rs.length) * 10) / 10;
+export function responseRate(rs: Response[]): number | null {
+  // Each program has its own invitation response rate; a mixed set averages
+  // them. Unprompted reviews and posts answer no invitation, so they don't
+  // count, and a set made only of them has no rate.
+  const rates = rs.map((r) => PROGRAM_MIX[r.program]?.rate).filter((x): x is number => x != null);
+  if (!rates.length) return null;
+  return Math.round((rates.reduce((s, x) => s + x, 0) / rates.length) * 10) / 10;
+}
+
+// --- programs ---
+
+export function programScore(metric: MetricType, rs: Response[]): number {
+  return metric === 'NPS' ? nps(rs) : metric === 'CSAT' ? csat(rs) : ces(rs);
+}
+
+export function programScoreText(metric: MetricType, rs: Response[]): string {
+  if (metric === 'NPS') {
+    const v = nps(rs);
+    return v > 0 ? `+${v}` : `${v}`;
+  }
+  if (metric === 'CSAT') return `${csat(rs).toFixed(1)}/5`;
+  return `${ces(rs).toFixed(1)}/7`;
+}
+
+/**
+ * A program's score in equal periods across the days it was collecting: the
+ * last 90 days, or up to the day it paused. A period with no responses holds
+ * the previous value rather than dropping to zero.
+ */
+export function programTrend(p: Program, rs: Response[], points = 8): { label: string; value: number }[] {
+  const start = p.pausedDaysAgo ?? 0;
+  const span = Math.ceil((90 - start) / points);
+  const out: { label: string; value: number }[] = [];
+  for (let i = points - 1; i >= 0; i--) {
+    const lo = start + i * span;
+    const hi = lo + span;
+    const bucket = rs.filter((r) => r.daysAgo >= lo && r.daysAgo < hi);
+    const value = bucket.length ? programScore(p.metric, bucket) : (out.at(-1)?.value ?? 0);
+    out.push({ label: i > 0 ? `${hi}d` : start ? `${start}d` : 'now', value });
+  }
+  return out;
 }
 
 export function npsTrend(rs: Response[], points = 8): { label: string; value: number }[] {

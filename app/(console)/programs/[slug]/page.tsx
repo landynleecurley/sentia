@@ -10,16 +10,15 @@ import {
   RESPONSES,
   PROGRAMS,
   CHANNELS,
-  nps,
-  csat,
-  ces,
+  isListening,
+  isPaused,
   responseRate,
   sentimentSplit,
   scoreLabel,
   relativeTime,
   programSlug,
-  type Response,
-  type MetricType,
+  programScoreText,
+  programTrend,
 } from '@/lib/data';
 
 export function generateStaticParams() {
@@ -31,18 +30,6 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   return { title: PROGRAMS.find((p) => programSlug(p.name) === slug)?.name ?? 'Program' };
 }
 
-const scoreOf = (metric: MetricType, rs: Response[]) =>
-  metric === 'NPS' ? nps(rs) : metric === 'CSAT' ? csat(rs) : ces(rs);
-
-const scoreText = (metric: MetricType, rs: Response[]) => {
-  if (metric === 'NPS') {
-    const v = nps(rs);
-    return v > 0 ? `+${v}` : `${v}`;
-  }
-  if (metric === 'CSAT') return `${csat(rs).toFixed(1)}/5`;
-  return `${ces(rs).toFixed(1)}/7`;
-};
-
 export default async function ProgramDetailPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const program = PROGRAMS.find((p) => programSlug(p.name) === slug);
@@ -53,15 +40,10 @@ export default async function ProgramDetailPage({ params }: { params: Promise<{ 
   const channels = CHANNELS.map((c) => ({ channel: c, count: rs.filter((r) => r.channel === c).length })).filter((c) => c.count > 0);
   const maxChan = Math.max(...channels.map((c) => c.count), 1);
 
-  // metric trend over 90 days
-  const span = Math.ceil(90 / 8);
-  const trend = [];
-  for (let p = 7; p >= 0; p--) {
-    const lo = p * span;
-    const hi = (p + 1) * span;
-    const b = rs.filter((r) => r.daysAgo >= lo && r.daysAgo < hi);
-    trend.push({ label: p === 0 ? 'now' : `${hi}d`, value: scoreOf(program.metric, b) });
-  }
+  const trend = programTrend(program, rs);
+  const paused = isPaused(program);
+  const listening = isListening(program);
+  const rate = responseRate(rs);
 
   const seen = new Set<string>();
   const recent = [...rs]
@@ -76,18 +58,26 @@ export default async function ProgramDetailPage({ params }: { params: Promise<{ 
       </Link>
       <PageHead
         title={program.name}
-        subtitle={`${program.type} program · ${program.metric}`}
+        subtitle={`${listening ? 'Listening program: reviews and posts people write unprompted' : `${program.type} survey`} · ${program.metric}`}
         actions={
           <>
-            <span className="inline-flex items-center gap-1.5 rounded-lg bg-pos/10 px-3 py-2 text-sm font-medium text-pos-ink">
-              <span className="h-2 w-2 rounded-full bg-pos" /> Active
-            </span>
-            <Link
-              href="/programs/new"
-              className="inline-flex items-center gap-2 rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white transition hover:brightness-110"
-            >
-              <Pencil className="h-4 w-4" /> Edit survey
-            </Link>
+            {paused ? (
+              <span className="inline-flex items-center gap-1.5 rounded-lg bg-neu/10 px-3 py-2 text-sm font-medium text-neu-ink">
+                <span className="h-2 w-2 rounded-full bg-neu" /> Paused {relativeTime(program.pausedDaysAgo!)}
+              </span>
+            ) : (
+              <span className="inline-flex items-center gap-1.5 rounded-lg bg-pos/10 px-3 py-2 text-sm font-medium text-pos-ink">
+                <span className="h-2 w-2 rounded-full bg-pos" /> Active
+              </span>
+            )}
+            {!listening && (
+              <Link
+                href={`/programs/${slug}/edit`}
+                className="inline-flex items-center gap-2 rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white transition hover:brightness-110"
+              >
+                <Pencil className="h-4 w-4" /> Edit survey
+              </Link>
+            )}
           </>
         }
       />
@@ -95,8 +85,10 @@ export default async function ProgramDetailPage({ params }: { params: Promise<{ 
       {/* KPIs */}
       <div className="mb-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <Card className="p-5">
-          <p className="text-sm font-medium text-muted">Current {program.metric}</p>
-          <p className="mt-1 text-3xl font-semibold tracking-tight">{scoreText(program.metric, rs)}</p>
+          <p className="text-sm font-medium text-muted">
+            {program.metric} {paused ? 'when paused' : 'now'}
+          </p>
+          <p className="mt-1 text-3xl font-semibold tracking-tight">{programScoreText(program.metric, rs)}</p>
         </Card>
         <Card className="p-5">
           <p className="text-sm font-medium text-muted">Responses</p>
@@ -104,7 +96,14 @@ export default async function ProgramDetailPage({ params }: { params: Promise<{ 
         </Card>
         <Card className="p-5">
           <p className="text-sm font-medium text-muted">Response rate</p>
-          <p className="mt-1 text-3xl font-semibold tracking-tight">{responseRate(rs)}%</p>
+          {rate === null ? (
+            <>
+              <p className="mt-1 text-3xl font-semibold tracking-tight text-muted">n/a</p>
+              <p className="mt-1 text-xs text-muted">Reviews and posts are unprompted</p>
+            </>
+          ) : (
+            <p className="mt-1 text-3xl font-semibold tracking-tight">{rate}%</p>
+          )}
         </Card>
         <Card className="p-5">
           <p className="text-sm font-medium text-muted">Positive</p>
@@ -115,7 +114,12 @@ export default async function ProgramDetailPage({ params }: { params: Promise<{ 
       <div className="grid gap-4 lg:grid-cols-3">
         <Card className="p-5 lg:col-span-2">
           <h3 className="font-semibold">{program.metric} trend</h3>
-          <p className="text-xs text-muted">Rolling score over the last 90 days</p>
+          <p className="text-xs text-muted">
+            {paused
+              ? `Score over the days it was collecting, until it paused ${relativeTime(program.pausedDaysAgo!)}`
+              : 'Score over the last 90 days'}
+            {program.metric === 'CES' && ' · lower is better'}
+          </p>
           <div className="mt-4">
             <AreaLine data={trend} color="var(--brand)" height={200} />
           </div>
