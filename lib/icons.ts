@@ -13,6 +13,7 @@ export {
   LuCheckCheck as CheckCheck,
   LuCircleCheckBig as CheckCircle2,
   LuChevronDown as ChevronDown,
+  LuChevronLeft as ChevronLeft,
   LuChevronRight as ChevronRight,
   LuChevronUp as ChevronUp,
   LuCircleDot as CircleDot,

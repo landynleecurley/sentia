@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Sidebar } from '@/components/console/Sidebar';
 import { Topbar } from '@/components/console/Topbar';
 import { CasesProvider } from '@/lib/cases-store';
+import { FeedbackProvider } from '@/lib/feedback-store';
 import { VerticalProvider } from '@/lib/vertical-context';
 
 export default function ConsoleLayout({ children }: { children: React.ReactNode }) {
@@ -12,6 +13,7 @@ export default function ConsoleLayout({ children }: { children: React.ReactNode 
   return (
     <VerticalProvider>
     <CasesProvider>
+    <FeedbackProvider>
       <div className="min-h-screen bg-background">
         <a href="#main" className="skip-link">
           Skip to content
@@ -48,6 +50,7 @@ export default function ConsoleLayout({ children }: { children: React.ReactNode 
           </main>
         </div>
       </div>
+    </FeedbackProvider>
     </CasesProvider>
     </VerticalProvider>
   );

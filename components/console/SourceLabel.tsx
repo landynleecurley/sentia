@@ -12,11 +12,11 @@ export function SourceLabel({
   r,
   long = false,
 }: {
-  r: { id: string; channel: Channel; program: string };
+  r: { id: string; channel: Channel; program: string; segment?: string };
   long?: boolean;
 }) {
   const { vertical } = useVertical();
-  const d = sourceDetail(r, vertical.reviewSources);
+  const d = sourceDetail(r, vertical);
   if (!d) return <>{r.channel}</>;
   return <span title={long ? undefined : d.detail}>{long ? d.detail : d.label}</span>;
 }

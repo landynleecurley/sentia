@@ -19,7 +19,9 @@ export function ScoreFace({
         : 'M8.4 15.4c1-1.6 2.4-2.4 3.6-2.4s2.6.8 3.6 2.4';
   return (
     <svg viewBox="0 0 24 24" className={className} fill="none" role="img" aria-label={sentiment}>
-      <circle cx="12" cy="12" r="10.3" fill="#fff" stroke={c} strokeWidth="1.7" />
+      {/* Outer edge sits on the box edge, like ReviewMark's inset ring, so a
+          face and a review-site logo of the same class line up exactly. */}
+      <circle cx="12" cy="12" r="11" fill="#fff" stroke={c} strokeWidth="2" />
       <circle cx="9" cy="10" r="1.15" fill={c} />
       <circle cx="15" cy="10" r="1.15" fill={c} />
       <path d={mouth} stroke={c} strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />

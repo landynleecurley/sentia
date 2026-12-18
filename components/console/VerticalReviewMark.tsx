@@ -8,5 +8,5 @@ import { ReviewMark } from './ReviewMark';
 // so its review-platform whitelist can only be read on the client.
 export function VerticalReviewMark(props: Omit<ComponentProps<typeof ReviewMark>, 'sources'>) {
   const { vertical } = useVertical();
-  return <ReviewMark {...props} sources={vertical.reviewSources} />;
+  return <ReviewMark {...props} sources={vertical} />;
 }
