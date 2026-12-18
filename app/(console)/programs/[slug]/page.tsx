@@ -5,7 +5,7 @@ import { Pencil, MessagesSquare, ChevronRight } from '@/lib/icons';
 import { PageHead } from '@/components/console/PageHead';
 import { Card, SentimentTag } from '@/components/console/ui';
 import { AreaLine } from '@/components/charts';
-import { ReviewMark } from '@/components/console/ReviewMark';
+import { VerticalReviewMark } from '@/components/console/VerticalReviewMark';
 import {
   RESPONSES,
   PROGRAMS,
@@ -154,7 +154,7 @@ export default async function ProgramDetailPage({ params }: { params: Promise<{ 
         <div className="divide-y">
           {recent.map((r) => (
             <div key={r.id} className="flex items-start gap-3 p-4">
-              <ReviewMark sentiment={r.sentiment} channel={r.channel} program={r.program} id={r.id} className="h-8 w-8" />
+              <VerticalReviewMark sentiment={r.sentiment} channel={r.channel} program={r.program} id={r.id} className="h-8 w-8" />
               <div className="min-w-0 flex-1">
                 <p className="text-sm">“{r.verbatim}”</p>
                 <div className="mt-1.5 flex flex-wrap items-center gap-2">
