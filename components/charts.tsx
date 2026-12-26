@@ -171,16 +171,16 @@ export function Donut({
 
 export function Gauge({ value, size = 180 }: { value: number; size?: number }) {
   // NPS gauge, -100..100 over a top semicircle.
-  const H = size * 0.62;
   const cx = size / 2;
   const cy = size * 0.56;
+  const H = cy + 20; // room for the end labels
   const r = size * 0.42;
   const track = `M ${cx - r} ${cy} A ${r} ${r} 0 0 1 ${cx + r} ${cy}`;
   const len = Math.PI * r;
   const f = Math.max(0, Math.min(1, (value + 100) / 200));
   const color = value >= 50 ? 'var(--pos)' : value >= 0 ? 'var(--brand)' : 'var(--neg)';
   return (
-    <svg width={size} height={H} viewBox={`0 0 ${size} ${H}`} role="img" aria-label={`Net Promoter Score ${signed(value)}, on a scale from −100 to +100`}>
+    <svg width={size} height={H} viewBox={`0 0 ${size} ${H}`} className="overflow-visible" role="img" aria-label={`Net Promoter Score ${signed(value)}, on a scale from −100 to +100`}>
       <path d={track} fill="none" stroke="var(--line)" strokeWidth="14" strokeLinecap="round" />
       <path
         d={track}

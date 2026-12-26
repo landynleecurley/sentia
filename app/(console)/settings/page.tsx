@@ -71,6 +71,7 @@ export default function SettingsPage() {
     <div>
       <PageHead
         title="Settings"
+        dockActions
         subtitle="Configure how Sentia works for SoleStripe."
         actions={
           <>
@@ -147,7 +148,7 @@ export default function SettingsPage() {
           </div>
         </div>
 
-        <div className="mt-5 grid gap-6 lg:grid-cols-2">
+        <div className="mt-5 grid grid-cols-1 gap-6 lg:grid-cols-2">
           {/* Editor */}
           <div className="space-y-5">
             <div>
@@ -157,7 +158,7 @@ export default function SettingsPage() {
                   <button
                     key={t.id}
                     onClick={() => set('defaultTone', t.id)}
-                    className={`flex-1 rounded-md px-3 py-1.5 text-sm font-medium transition ${
+                    className={`flex-1 rounded-md px-3 py-1.5 max-sm:min-h-11 text-sm font-medium transition ${
                       voice.defaultTone === t.id ? 'bg-brand text-white' : 'text-muted hover:text-foreground'
                     }`}
                   >
@@ -238,7 +239,7 @@ export default function SettingsPage() {
       </Card>
 
       {/* Secondary — lighter, for realism */}
-      <div className="grid gap-4 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         <Section icon={Building2} title="Workspace" desc="Organization and reporting.">
           <div className="space-y-4">
             <Field label="Organization">
@@ -416,7 +417,7 @@ function ChipEditor({
             <button
               type="button"
               onClick={() => onChange(values.filter((x) => x !== v))}
-              className="opacity-60 transition hover:opacity-100"
+              className="opacity-60 transition hover:opacity-100 max-sm:-my-1 max-sm:-mr-2 max-sm:grid max-sm:h-9 max-sm:w-9 max-sm:place-items-center"
               aria-label={`Remove ${v}`}
             >
               <X className="h-3 w-3" />
@@ -440,7 +441,7 @@ function ChipEditor({
         <button
           type="button"
           onClick={add}
-          className="grid h-8 w-8 shrink-0 place-items-center rounded-lg border text-muted transition hover:bg-black/[0.03]"
+          className="grid h-8 w-8 shrink-0 place-items-center rounded-lg border text-muted transition max-sm:h-11 max-sm:w-11 hover:bg-black/[0.03]"
           aria-label={`Add ${label}`}
         >
           <Plus className="h-4 w-4" />

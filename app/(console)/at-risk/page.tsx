@@ -60,8 +60,8 @@ export default function AtRiskPage() {
       />
 
       {/* Summary */}
-      <div className="mb-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <Card className="flex items-center gap-3 p-4">
+      <div className="mb-4 grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+        <Card className="flex items-center gap-3 p-4 max-sm:flex-col max-sm:items-start max-sm:gap-2">
           <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-neg/10 text-neg-ink">
             <ShieldAlert className="h-5 w-5" />
           </span>
@@ -70,7 +70,7 @@ export default function AtRiskPage() {
             <p className="text-xs text-muted">Accounts at risk</p>
           </div>
         </Card>
-        <Card className="flex items-center gap-3 p-4">
+        <Card className="flex items-center gap-3 p-4 max-sm:flex-col max-sm:items-start max-sm:gap-2">
           <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-brand-soft text-brand">
             <DollarSign className="h-5 w-5" />
           </span>
@@ -81,7 +81,7 @@ export default function AtRiskPage() {
             </p>
           </div>
         </Card>
-        <Card className="flex items-center gap-3 p-4">
+        <Card className="flex items-center gap-3 p-4 max-sm:flex-col max-sm:items-start max-sm:gap-2">
           <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-neg/10 text-neg-ink">
             <Flame className="h-5 w-5" />
           </span>
@@ -90,7 +90,7 @@ export default function AtRiskPage() {
             <p className="text-xs text-muted">Critical (top 12%) — act now</p>
           </div>
         </Card>
-        <Card className="flex items-center gap-3 p-4">
+        <Card className="flex items-center gap-3 p-4 max-sm:flex-col max-sm:items-start max-sm:gap-2">
           <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-neu/10 text-neu-ink">
             <Activity className="h-5 w-5" />
           </span>
@@ -158,7 +158,7 @@ export default function AtRiskPage() {
       <Card className="overflow-hidden">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b p-4">
           <h3 className="font-semibold">At-risk accounts</h3>
-          <div className="flex rounded-lg border bg-background p-0.5">
+          <div className="flex rounded-lg border bg-background p-0.5 max-sm:w-full max-sm:[&>button]:min-h-10 max-sm:[&>button]:flex-1 max-sm:[&>button]:px-1">
             {TIERS.map((t) => (
               <button
                 key={t}
@@ -177,7 +177,7 @@ export default function AtRiskPage() {
           </div>
         </div>
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[860px] text-sm">
+          <table className="stack-table w-full text-sm sm:min-w-[860px]">
             <thead>
               <tr className="border-b text-left text-xs text-muted">
                 <th className="px-4 py-3 font-medium">Account</th>
@@ -192,7 +192,7 @@ export default function AtRiskPage() {
             <tbody>
               {rows.map((a) => (
                 <tr key={a.id} className="border-b last:border-0">
-                  <td className="px-4 py-3">
+                  <td className="st-title px-4 py-3">
                     <div className="flex items-center gap-3">
                       <ReviewMark sentiment={a.sentiment} channel={a.channel} program={a.program} id={a.id} segment={a.segment} sources={vertical} className="h-8 w-8" />
                       <div>
@@ -206,7 +206,7 @@ export default function AtRiskPage() {
                       </div>
                     </div>
                   </td>
-                  <td className="py-3">
+                  <td data-label="Risk" className="py-3">
                     <div className="flex items-center gap-2">
                       <div className="h-1.5 w-16 overflow-hidden rounded-full bg-line">
                         <div className={`h-full rounded-full ${TIER[a.tier].bar}`} style={{ width: `${a.risk}%` }} />
@@ -217,7 +217,7 @@ export default function AtRiskPage() {
                       </span>
                     </div>
                   </td>
-                  <td className="py-3">
+                  <td data-label="Momentum" className="py-3">
                     {a.trend === 'rising' ? (
                       <span className="inline-flex items-center gap-1 text-xs font-medium text-neg-ink" title="More complaints in the last 3 weeks than the 6 weeks before">
                         <ArrowUp className="h-3.5 w-3.5" /> Rising
@@ -232,15 +232,15 @@ export default function AtRiskPage() {
                       </span>
                     )}
                   </td>
-                  <td className="py-3">
+                  <td data-label="Top driver" className="py-3">
                     <span className="rounded-md bg-background px-2 py-0.5 text-xs text-muted">{a.theme}</span>
                   </td>
-                  <td className="py-3">
+                  <td data-label="ARR" className="py-3">
                     <span className="font-medium">{money(a.arr)}</span>
                     <span className="block text-xs text-muted">{money(a.expected)} at risk</span>
                   </td>
-                  <td className="py-3 text-muted">{relativeTime(a.daysAgo)}</td>
-                  <td className="max-w-[280px] py-3 pr-4 text-muted">
+                  <td data-label="Last touch" className="py-3 text-muted">{relativeTime(a.daysAgo)}</td>
+                  <td data-label="Recommended play" className="st-wide max-w-[280px] py-3 pr-4 text-muted">
                     <span className="inline-flex items-start gap-1.5">
                       <Sparkles className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand" />
                       {a.action}

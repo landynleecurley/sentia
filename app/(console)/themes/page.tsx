@@ -1,7 +1,8 @@
 'use client';
 
 import { Suspense, useState } from 'react';
-import { useSearchParams } from 'next/navigation';
+import { BackButton } from '@/components/console/BackButton';
+import { useMasterDetail } from '@/components/console/useMasterDetail';
 import { TrendingUp, TrendingDown, Hash } from '@/lib/icons';
 import { PageHead } from '@/components/console/PageHead';
 import { Card, SentimentTag, SentimentBar } from '@/components/console/ui';
@@ -24,21 +25,31 @@ function volumeSeries(theme: string, points = 8): number[] {
 // Deep-link support: /themes?t=<theme> (from the Drivers table and search).
 export default function ThemesPage() {
   return (
-    <Suspense fallback={<ThemesView initial={ALL[0].theme} />}>
+    <Suspense fallback={<ThemesView picked={null} onSelect={() => {}} onBack={() => {}} />}>
       <ThemesWithParam />
     </Suspense>
   );
 }
 
 function ThemesWithParam() {
-  const t = useSearchParams().get('t');
-  const initial = t && ALL.some((x) => x.theme === t) ? t : ALL[0].theme;
-  return <ThemesView key={initial} initial={initial} />;
+  const { value, select, back } = useMasterDetail('t');
+  const picked = ALL.find((x) => x.theme === value)?.theme ?? null;
+  return <ThemesView picked={picked} onSelect={select} onBack={back} />;
 }
 
-function ThemesView({ initial }: { initial: string }) {
+// Beside each other from lg up; below it, the list or one theme at a time.
+function ThemesView({
+  picked,
+  onSelect,
+  onBack,
+}: {
+  picked: string | null;
+  onSelect: (theme: string) => void;
+  onBack: () => void;
+}) {
   const [sort, setSort] = useState<'volume' | 'attention'>('volume');
-  const [selected, setSelected] = useState(initial);
+  const selected = picked ?? ALL[0].theme;
+  const listOnly = picked ? 'max-lg:hidden' : '';
 
   const themes = [...ALL].sort((a, b) =>
     sort === 'volume' ? b.count - a.count : a.sentiment - b.sentiment,
@@ -57,6 +68,8 @@ function ThemesView({ initial }: { initial: string }) {
 
   return (
     <div>
+      {picked && <BackButton onClick={onBack}>All themes</BackButton>}
+      <div className={listOnly}>
       <PageHead
         title="Text Analytics"
         subtitle={`The themes driving your scores, mined from every open-text response. All 90 days · ${RESPONSES.length.toLocaleString()} responses.`}
@@ -77,8 +90,10 @@ function ThemesView({ initial }: { initial: string }) {
         }
       />
 
+      </div>
+
       {/* Summary */}
-      <div className="mb-4 grid gap-4 sm:grid-cols-3">
+      <div className={`stat-list mb-4 grid gap-4 sm:grid-cols-3 ${listOnly}`}>
         <Card className="flex items-center gap-3 p-4">
           <span className="grid h-10 w-10 place-items-center rounded-lg bg-brand-soft text-brand">
             <Hash className="h-5 w-5" />
@@ -110,13 +125,13 @@ function ThemesView({ initial }: { initial: string }) {
 
       <div className="grid gap-4 lg:grid-cols-[340px_1fr]">
         {/* Theme list */}
-        <Card className="divide-y overflow-hidden">
+        <Card className={`h-fit divide-y overflow-hidden ${listOnly}`}>
           {themes.map((th) => (
             <button
               key={th.theme}
-              onClick={() => setSelected(th.theme)}
+              onClick={() => onSelect(th.theme)}
               className={`flex w-full flex-col gap-2 p-4 text-left transition ${
-                selected === th.theme ? 'bg-brand-soft' : 'hover:bg-black/[0.015]'
+                selected === th.theme ? 'lg:bg-brand-soft' : 'hover:bg-black/[0.015]'
               }`}
             >
               <div className="flex items-center justify-between">
@@ -141,14 +156,14 @@ function ThemesView({ initial }: { initial: string }) {
         </Card>
 
         {/* Theme detail */}
-        <div className="space-y-4">
+        <div className={`space-y-4 ${picked ? '' : 'max-lg:hidden'}`}>
           <Card className="p-5">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
                 <h2 className="text-xl font-semibold">{t.theme}</h2>
                 <p className="text-sm text-muted">{t.count} mentions across all channels</p>
               </div>
-              <div className="w-40">
+              <div className="w-40 max-sm:w-full">
                 <Sparkline values={volumeSeries(selected)} color="var(--brand)" className="h-10 w-full" />
                 <p className="mt-1 text-right text-[11px] text-subtle">volume trend</p>
               </div>

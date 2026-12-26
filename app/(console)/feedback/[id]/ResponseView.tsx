@@ -62,6 +62,8 @@ import { isPublicChannel, replyDestination, sourceDetail } from '@/lib/sources';
 import { factsOf } from '@/lib/response-facts';
 import { useFeedback, toggled, SEED_ALERTS, type ActivityEntry } from '@/lib/feedback-store';
 import { useRouter } from 'next/navigation';
+import { Sheet } from '@/components/console/Sheet';
+import { isPhone } from '@/lib/viewport';
 
 const idn = (r: Response) => Number(r.id.slice(1));
 
@@ -163,8 +165,16 @@ function ResponseDetail({
   const [subscribed, setSubscribed] = useState(false);
   const [liked, setLiked] = useState(false);
   const [planOpen, setPlanOpen] = useState(false);
-  const [highlight, setHighlight] = useState<Highlight>('sentiment');
   const [banner, setBanner] = useState<string | null>(null);
+  const [moreOpen, setMoreOpen] = useState(false);
+  // On phones the actions sit at the bottom of the screen, so bring what they
+  // open (or its result) into view.
+  const workRef = useRef<HTMLDivElement>(null);
+  const working = responding || editingTemplate || noteMode !== null;
+  useEffect(() => {
+    if ((working || banner) && isPhone()) workRef.current?.scrollIntoView({ block: 'start' });
+  }, [working, noteMode, banner, composeStart.key]);
+  const [highlight, setHighlight] = useState<Highlight>('sentiment');
 
   const prop = propertyOf(r, vertical.stores);
   const when = responseDateTime(r);
@@ -394,6 +404,24 @@ function ResponseDetail({
   const barBase =
     'inline-flex items-center gap-1.5 whitespace-nowrap px-3.5 text-sm font-medium text-brand transition hover:bg-black/[0.03] disabled:cursor-not-allowed disabled:text-subtle disabled:hover:bg-transparent max-md:rounded-full max-md:border max-md:py-1.5 md:py-2';
   const barBtn = `${barBase} md:border-l`;
+  const startPlan = (theme: string) => {
+    onEvent(`Action plan started: ${theme}`, 'Added to this response');
+    setPlanOpen(false);
+  };
+  const assignAlert = () => {
+    onAssignAlert();
+    onEvent('Alert assigned', `Assigned by Avery Rowe · ${orgName} CX`);
+  };
+  const closeAlert = () => {
+    onCloseAlert();
+    onEvent('Alert closed', `Closed by Avery Rowe · ${orgName} CX`);
+  };
+  const phoneBtn = 'min-h-11 rounded-full border px-4 text-sm font-medium text-brand sm:hidden';
+  const moreItem = 'flex min-h-12 w-full items-center rounded-lg px-3 text-left text-sm font-medium active:bg-brand-soft disabled:text-subtle';
+  const fromMore = (fn: () => void) => () => {
+    setMoreOpen(false);
+    fn();
+  };
 
   return (
     <div className="mx-auto w-full max-w-5xl">
@@ -401,7 +429,7 @@ function ResponseDetail({
         type="button"
         onClick={onClose}
         disabled={sending}
-        className="mb-3 inline-flex items-center gap-1 text-sm font-medium text-brand hover:underline disabled:opacity-50"
+        className="mb-3 inline-flex items-center gap-1 text-sm font-medium text-brand max-sm:-mt-2 max-sm:mb-1 max-sm:min-h-11 hover:underline disabled:opacity-50"
       >
         <ChevronLeft className="h-4 w-4" /> Back to feedback
       </button>
@@ -464,7 +492,7 @@ function ResponseDetail({
                   onClick={() => setLiked((v) => !v)}
                   aria-pressed={liked}
                   aria-label={liked ? 'Unlike' : 'Like'}
-                  className={`rounded-md p-1 transition hover:bg-black/5 ${liked ? 'text-brand' : 'text-subtle'}`}
+                  className={`rounded-md p-1 max-sm:p-3 transition hover:bg-black/5 ${liked ? 'text-brand' : 'text-subtle'}`}
                 >
                   <LuThumbsUp className={`h-4 w-4 ${liked ? 'fill-brand/20' : ''}`} />
                 </button>
@@ -472,7 +500,7 @@ function ResponseDetail({
                   onClick={onToggleStar}
                   aria-pressed={starred}
                   aria-label={starred ? 'Remove star' : 'Add star'}
-                  className="rounded-md p-1 text-subtle transition hover:bg-black/5 hover:text-neu"
+                  className="rounded-md p-1 max-sm:p-3 text-subtle transition hover:bg-black/5 hover:text-neu"
                 >
                   <Star className={`h-4 w-4 ${starred ? 'fill-neu text-neu' : ''}`} />
                 </button>
@@ -490,8 +518,12 @@ function ResponseDetail({
             </div>
           </div>
 
-          {/* Action bar */}
-          <div className="flex flex-wrap items-center justify-center gap-2 border-b px-4 py-3">
+          {/* Action bar: fixed to the bottom on phones, and out of the way while writing. */}
+          <div
+            className={`flex flex-wrap items-center justify-center gap-2 border-b px-4 py-3 max-sm:fixed max-sm:inset-x-0 max-sm:bottom-0 max-sm:z-40 max-sm:flex-nowrap max-sm:border-b-0 max-sm:border-t max-sm:bg-card max-sm:py-2 max-sm:pb-[calc(0.5rem+env(safe-area-inset-bottom))] ${
+              working ? 'max-sm:hidden' : ''
+            }`}
+          >
             <RespondMenu
               replied={replied}
               templates={templates}
@@ -505,7 +537,39 @@ function ResponseDetail({
                 setNoteMode(null);
               }}
             />
-            <div className="flex flex-wrap justify-center gap-2 md:flex-nowrap md:gap-0 md:rounded-full md:border">
+            <button onClick={() => openNote('note')} className={phoneBtn}>
+              Add Note
+            </button>
+            <button onClick={() => setMoreOpen(true)} aria-haspopup="dialog" className={phoneBtn}>
+              More
+            </button>
+            {moreOpen && (
+              <Sheet title="More actions" onClose={() => setMoreOpen(false)}>
+                <div className="p-2">
+                  <button onClick={fromMore(assignAlert)} disabled={alertOpen || replied} className={moreItem}>
+                    Assign Alert
+                  </button>
+                  <button onClick={fromMore(closeAlert)} disabled={!alertOpen} className={moreItem}>
+                    Close Alert
+                  </button>
+                  <button onClick={fromMore(() => openNote('comment'))} className={moreItem}>
+                    Comment
+                  </button>
+                  <button onClick={fromMore(() => setSubscribed((v) => !v))} aria-pressed={subscribed} className={moreItem}>
+                    {subscribed ? 'Unsubscribe' : 'Subscribe'}
+                  </button>
+                </div>
+                <div className="border-t p-2">
+                  <p className="px-3 pb-1 pt-2 text-[11px] font-semibold uppercase tracking-wide text-muted">Start an action plan for</p>
+                  {r.themes.map((t) => (
+                    <button key={t} onClick={fromMore(() => startPlan(t))} className={moreItem}>
+                      {t}
+                    </button>
+                  ))}
+                </div>
+              </Sheet>
+            )}
+            <div className="flex flex-wrap justify-center gap-2 max-sm:hidden md:flex-nowrap md:gap-0 md:rounded-full md:border">
               <div className="relative">
                 <button
                   onClick={() => setPlanOpen((v) => !v)}
@@ -522,10 +586,7 @@ function ResponseDetail({
                       <button
                         key={t}
                         role="menuitem"
-                        onClick={() => {
-                          onEvent(`Action plan started: ${t}`, 'Added to this response');
-                          setPlanOpen(false);
-                        }}
+                        onClick={() => startPlan(t)}
                         className="block w-full rounded-md px-2 py-1.5 text-left text-sm hover:bg-black/[0.04]"
                       >
                         {t}
@@ -535,20 +596,14 @@ function ResponseDetail({
                 )}
               </div>
               <button
-                onClick={() => {
-                  onAssignAlert();
-                  onEvent('Alert assigned', `Assigned by Avery Rowe · ${orgName} CX`);
-                }}
+                onClick={assignAlert}
                 disabled={alertOpen || replied}
                 className={barBtn}
               >
                 Assign Alert
               </button>
               <button
-                onClick={() => {
-                  onCloseAlert();
-                  onEvent('Alert closed', `Closed by Avery Rowe · ${orgName} CX`);
-                }}
+                onClick={closeAlert}
                 disabled={!alertOpen}
                 className={barBtn}
               >
@@ -568,9 +623,9 @@ function ResponseDetail({
         </div>
 
         <div className="divide-y">
-          {(banner || responding || editingTemplate || noteMode) && (
+          {(banner || working) && (
             <Section>
-              <div className="space-y-4">
+              <div ref={workRef} className="scroll-mt-20 space-y-4">
                 {banner && (
                   <div role="status" className="flex items-center gap-2 rounded-xl border border-pos/30 bg-pos/5 p-3 text-sm">
                     <Check className="h-5 w-5 shrink-0 text-pos-ink" />
@@ -748,7 +803,7 @@ function ResponseDetail({
 // A panel section: a full-width divider, with the content in a readable column.
 function Section({ title, children }: { title?: React.ReactNode; children: React.ReactNode }) {
   return (
-    <section className="px-5 py-6 sm:px-10">
+    <section className="px-4 py-6 sm:px-10">
       <div className="mx-auto max-w-3xl">
         {title && <h3 className="mb-3 text-base font-semibold">{title}</h3>}
         {children}
@@ -1168,7 +1223,7 @@ function ReplyComposer({
               setDirty(true);
             }}
             rows={Math.min(16, Math.max(6, text.split('\n').length + 1))}
-            className="w-full resize-none rounded-xl border bg-card p-4 text-[15px] leading-relaxed outline-none focus:border-brand read-only:opacity-80"
+            className="w-full resize-none rounded-xl border bg-card p-4 text-[15px] max-sm:min-h-40 max-sm:field-sizing-content leading-relaxed outline-none focus:border-brand read-only:opacity-80"
           />
         )}
         {generated && revealing && (

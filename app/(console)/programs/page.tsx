@@ -55,16 +55,16 @@ export default function ProgramsPage() {
         }
       />
 
-      <div className="mb-4 flex flex-wrap gap-4">
-        <Card className="flex items-center gap-3 px-5 py-3">
+      <div className="mb-4 grid grid-cols-3 gap-3 sm:flex sm:flex-wrap sm:gap-4">
+        <Card className="flex items-center gap-3 px-5 py-3 max-sm:flex-col max-sm:items-start max-sm:gap-0 max-sm:px-4">
           <span className="text-2xl font-semibold">{rows.length}</span>
           <span className="text-sm text-muted">programs</span>
         </Card>
-        <Card className="flex items-center gap-3 px-5 py-3">
+        <Card className="flex items-center gap-3 px-5 py-3 max-sm:flex-col max-sm:items-start max-sm:gap-0 max-sm:px-4">
           <span className="text-2xl font-semibold text-pos">{active}</span>
           <span className="text-sm text-muted">active</span>
         </Card>
-        <Card className="flex items-center gap-3 px-5 py-3">
+        <Card className="flex items-center gap-3 px-5 py-3 max-sm:flex-col max-sm:items-start max-sm:gap-0 max-sm:px-4">
           <span className="text-2xl font-semibold">
             {rows.reduce((s, r) => s + r.count, 0).toLocaleString()}
           </span>

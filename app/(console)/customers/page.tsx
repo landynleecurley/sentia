@@ -1,7 +1,8 @@
 'use client';
 
 import { Suspense, useMemo, useState } from 'react';
-import { useSearchParams } from 'next/navigation';
+import { BackButton } from '@/components/console/BackButton';
+import { useMasterDetail } from '@/components/console/useMasterDetail';
 import {
   Search,
   MessagesSquare,
@@ -36,26 +37,34 @@ const ALL_CUSTOMERS = customers();
 // Deep-link support: /customers?c=<name> (from the At-risk table, search and alerts).
 export default function CustomersPage() {
   return (
-    <Suspense fallback={<CustomersView initial={ALL_CUSTOMERS[0]?.name ?? ''} />}>
+    <Suspense fallback={<CustomersView picked={null} onSelect={() => {}} onBack={() => {}} />}>
       <CustomersWithParam />
     </Suspense>
   );
 }
 
 function CustomersWithParam() {
-  const c = useSearchParams().get('c');
-  const initial = c && ALL_CUSTOMERS.some((x) => x.name === c) ? c : (ALL_CUSTOMERS[0]?.name ?? '');
-  return <CustomersView key={initial} initial={initial} />;
+  const { value, select, back } = useMasterDetail('c');
+  const picked = ALL_CUSTOMERS.find((x) => x.name === value) ?? null;
+  return <CustomersView picked={picked} onSelect={select} onBack={back} />;
 }
 
-function CustomersView({ initial }: { initial: string }) {
+// Beside each other from lg up; below it, the list or one profile at a time.
+function CustomersView({
+  picked,
+  onSelect,
+  onBack,
+}: {
+  picked: (typeof ALL_CUSTOMERS)[number] | null;
+  onSelect: (name: string) => void;
+  onBack: () => void;
+}) {
   const { vertical } = useVertical();
   const all = ALL_CUSTOMERS;
   const [q, setQ] = useState('');
   const [segment, setSegment] = useState('All');
   const [sentiment, setSentiment] = useState<'all' | Sentiment>('all');
   const [sort, setSort] = useState<SortKey>('interactions');
-  const [selName, setSelName] = useState(initial);
 
   const list = useMemo(() => {
     const rows = all.filter(
@@ -77,17 +86,21 @@ function CustomersView({ initial }: { initial: string }) {
       .slice(0, 60);
   }, [all, q, segment, sentiment, sort]);
 
-  const sel = all.find((c) => c.name === selName) ?? all[0];
+  const sel = picked ?? all[0];
+  const listOnly = picked ? 'max-lg:hidden' : '';
   const events = useMemo(() => (sel ? timeline(sel) : []), [sel]);
 
   return (
     <div>
-      <PageHead
-        title="Customers"
-        subtitle="A unified profile for every customer — every interaction stitched into one timeline."
-      />
+      {picked && <BackButton onClick={onBack}>All customers</BackButton>}
+      <div className={listOnly}>
+        <PageHead
+          title="Customers"
+          subtitle="A unified profile for every customer — every interaction stitched into one timeline."
+        />
+      </div>
 
-      <Card className="mb-4 flex flex-wrap items-end gap-3 p-3">
+      <Card className={`mb-4 grid grid-cols-[3fr_2fr] items-end gap-3 p-3 sm:flex sm:flex-wrap ${listOnly}`}>
         <label className="flex flex-col gap-1 text-xs text-muted">
           Region
           <select
@@ -127,12 +140,12 @@ function CustomersView({ initial }: { initial: string }) {
             <option value="recent">Most recent</option>
           </select>
         </label>
-        <span className="ml-auto text-sm text-muted">{list.length} customers</span>
+        <span className="ml-auto text-sm text-muted max-sm:pb-2">{list.length} customers</span>
       </Card>
 
       <div className="grid gap-4 lg:grid-cols-[320px_1fr]">
         {/* List */}
-        <Card className="flex h-fit flex-col overflow-hidden">
+        <Card className={`flex h-fit flex-col overflow-hidden ${listOnly}`}>
           <div className="border-b p-3">
             <div className="relative">
               <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-subtle" />
@@ -144,13 +157,13 @@ function CustomersView({ initial }: { initial: string }) {
               />
             </div>
           </div>
-          <div className="max-h-[70vh] divide-y overflow-y-auto">
+          <div className="divide-y lg:max-h-[70vh] lg:overflow-y-auto">
             {list.map((c) => (
               <button
                 key={c.name}
-                onClick={() => setSelName(c.name)}
+                onClick={() => onSelect(c.name)}
                 className={`flex w-full items-center gap-3 p-3 text-left transition ${
-                  c.name === sel?.name ? 'bg-brand-soft' : 'hover:bg-black/[0.015]'
+                  c.name === sel?.name ? 'lg:bg-brand-soft' : 'hover:bg-black/[0.015]'
                 }`}
               >
                 <ReviewMark sentiment={c.sentiment} channel={c.latest.channel} program={c.latest.program} id={c.latest.id} segment={c.latest.segment} sources={vertical} className="h-8 w-8" />
@@ -172,8 +185,8 @@ function CustomersView({ initial }: { initial: string }) {
 
         {/* Profile */}
         {sel && (
-          <div className="space-y-4">
-            <Card className="p-5">
+          <div className={`space-y-4 ${picked ? '' : 'max-lg:hidden'}`}>
+            <Card className="p-4 sm:p-5">
               <div className="flex flex-wrap items-start justify-between gap-4">
                 <div className="flex items-center gap-4">
                   <ReviewMark sentiment={sel.sentiment} channel={sel.latest.channel} program={sel.latest.program} id={sel.latest.id} segment={sel.latest.segment} sources={vertical} className="h-12 w-12" />
