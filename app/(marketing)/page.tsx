@@ -91,14 +91,14 @@ export default function LandingPage() {
             <div className="mt-8 flex flex-wrap gap-3">
               <Link
                 href="/overview"
-                className="group inline-flex items-center gap-2 rounded-lg bg-brand px-6 py-3 text-sm font-semibold text-white transition hover:brightness-110"
+                className="group inline-flex items-center justify-center gap-2 rounded-lg bg-brand px-6 max-sm:w-full py-3 text-sm font-semibold text-white transition hover:brightness-110"
               >
                 Launch the live demo
                 <ArrowRight className="h-4 w-4 transition group-hover:translate-x-0.5" />
               </Link>
               <a
                 href="#product"
-                className="inline-flex items-center gap-2 rounded-lg border px-6 py-3 text-sm font-semibold transition hover:bg-black/[0.03]"
+                className="inline-flex items-center justify-center gap-2 rounded-lg border px-6 max-sm:w-full py-3 text-sm font-semibold transition hover:bg-black/[0.03]"
               >
                 See the platform
               </a>

@@ -1,6 +1,6 @@
 'use client';
 
-import { Suspense, useMemo, useState } from 'react';
+import { Suspense, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import {
@@ -30,6 +30,7 @@ import {
   responseDateTime,
   type Response,
 } from '@/lib/data';
+import { isPhone } from '@/lib/viewport';
 import { useVertical } from '@/lib/vertical-context';
 
 const PAGE_SIZE = 25;
@@ -64,6 +65,21 @@ function FeedbackView({ q }: { q: string }) {
   const setLocation = (location: string) => set({ location });
   const setPage = (page: number) => set({ page });
   const setShowFull = (showFull: boolean) => set({ showFull });
+  // Coming back from a response lands on the row that was opened.
+  useEffect(() => {
+    const y = Number(sessionStorage.getItem(LIST_SCROLL));
+    if (!y) return;
+    // After the router's own scroll to the top.
+    const frame = requestAnimationFrame(() => {
+      sessionStorage.removeItem(LIST_SCROLL);
+      window.scrollTo(0, y);
+    });
+    return () => cancelAnimationFrame(frame);
+  }, []);
+  const turnPage = (to: number) => {
+    setPage(to);
+    if (isPhone()) window.scrollTo(0, 0);
+  };
   const [selected, setSelected] = useState<Set<string>>(() => new Set());
 
   // Each response's location: a store number, or Central for reviews posted
@@ -159,6 +175,7 @@ function FeedbackView({ q }: { q: string }) {
 
   const openRow = (r: Response) => {
     set({ query: q });
+    if (isPhone()) sessionStorage.setItem(LIST_SCROLL, String(window.scrollY));
     router.push(`/feedback/${r.id}`);
   };
 
@@ -205,7 +222,7 @@ function FeedbackView({ q }: { q: string }) {
       </div>
 
       {/* Toolbar: filters + bulk actions */}
-      <Card className="mb-4 flex flex-wrap items-center gap-4 p-3">
+      <Card className="mb-4 grid grid-cols-2 gap-3 p-3 sm:flex sm:flex-wrap sm:items-center sm:gap-4 max-sm:[&>label:first-child]:col-span-2">
         <Dropdown
           label={pluralLocation(vertical.labels.location)}
           value={location}
@@ -245,7 +262,12 @@ function FeedbackView({ q }: { q: string }) {
             { v: 'starred', l: 'Starred' },
           ]}
         />
-        <div className="ml-auto flex items-center gap-2">
+        {/* On phones these appear once something is ticked, above the tab bar. */}
+        <div
+          data-dock={someSelected || undefined}
+          className={`ml-auto flex items-center gap-2 max-sm:[&>button]:min-h-11 max-sm:[&>button]:flex-1 ${someSelected ? 'dock' : 'max-sm:hidden'}`}
+        >
+          {someSelected && <span className="shrink-0 text-sm font-medium sm:hidden">{selected.size} selected</span>}
           <button
             onClick={markAsRead}
             disabled={!someSelected}
@@ -265,10 +287,10 @@ function FeedbackView({ q }: { q: string }) {
 
       {/* Table */}
       <Card className="overflow-x-auto">
-        <table className="w-full min-w-[980px] border-collapse text-sm">
+        <table className="stack-table feedback-table w-full border-collapse text-sm sm:min-w-[980px]">
           <thead>
             <tr className="border-b text-center text-xs text-muted">
-              <th scope="col" className="w-10 px-3 py-3">
+              <th scope="col" className="st-keep w-10 px-3 py-3">
                 <input
                   type="checkbox"
                   aria-label="Select all on this page"
@@ -279,10 +301,10 @@ function FeedbackView({ q }: { q: string }) {
               </th>
               <th scope="col" className="w-10 py-3">Tag</th>
               <th scope="col" className="py-3 font-medium">{vertical.labels.location} #</th>
-              <SortableTh label="Overall Score" active={sortKey === 'overall'} desc={sortDesc} onClick={() => setSort('overall')} indicator={sortIndicator('overall')} />
+              <SortableTh label="Overall Score" short="Score" active={sortKey === 'overall'} desc={sortDesc} onClick={() => setSort('overall')} indicator={sortIndicator('overall')} />
               <th scope="col" className="py-3 font-medium">{vertical.labels.customer}</th>
-              <SortableTh label={`Received (${TIME_ZONE_LABEL})`} active={sortKey === 'date'} desc={sortDesc} onClick={() => setSort('date')} indicator={sortIndicator('date')} />
-              <SortableTh label="Overall Service" active={sortKey === 'service'} desc={sortDesc} onClick={() => setSort('service')} indicator={sortIndicator('service')} />
+              <SortableTh label={`Received (${TIME_ZONE_LABEL})`} short="Received" active={sortKey === 'date'} desc={sortDesc} onClick={() => setSort('date')} indicator={sortIndicator('date')} />
+              <SortableTh label="Overall Service" short="Service" active={sortKey === 'service'} desc={sortDesc} onClick={() => setSort('service')} indicator={sortIndicator('service')} />
               <th scope="col" className="py-3 font-medium">Comments</th>
               <th scope="col" className="py-3 font-medium">Alert</th>
               <th scope="col" className="py-3 pr-4 font-medium">Activity</th>
@@ -320,7 +342,7 @@ function FeedbackView({ q }: { q: string }) {
                     aria-label={`Open ${unread ? 'unread ' : ''}response from ${r.customer}`}
                     className="cursor-pointer border-b outline-none transition last:border-0 hover:bg-black/[0.015] focus-visible:bg-brand-soft"
                   >
-                    <td className="px-3 py-3" onClick={(e) => e.stopPropagation()}>
+                    <td className="fb-select px-3 py-3" onClick={(e) => e.stopPropagation()}>
                       <input
                         type="checkbox"
                         aria-label={`Select ${r.customer}`}
@@ -329,7 +351,7 @@ function FeedbackView({ q }: { q: string }) {
                         className="h-4 w-4 accent-[var(--brand)]"
                       />
                     </td>
-                    <td className="py-3" onClick={(e) => e.stopPropagation()}>
+                    <td className="fb-star py-3" onClick={(e) => e.stopPropagation()}>
                       <div className="flex items-center justify-center gap-1.5">
                         <button
                           onClick={() => toggleStar(r.id)}
@@ -341,28 +363,28 @@ function FeedbackView({ q }: { q: string }) {
                         </button>
                       </div>
                     </td>
-                    <td className="py-3 text-center font-mono text-xs text-muted">
+                    <td data-label={`${vertical.labels.location} #`} className="fb-store py-3 text-center font-mono text-xs text-muted">
                       {factsOf(r, vertical)?.location === false ? <span className="font-sans">Central</span> : propertyOf(r, vertical.stores).number}
                     </td>
-                    <td className="py-3 text-center">
+                    <td className="fb-score py-3 text-center">
                       <span className="flex items-center justify-center gap-2">
                         <ReviewMark sentiment={r.sentiment} channel={r.channel} program={r.program} id={r.id} segment={r.segment} sources={vertical} className="h-6 w-6" />
                         <span className="w-5 text-left font-semibold tabular-nums">{overallScore(r)}</span>
                       </span>
                     </td>
-                    <td className="py-3">
+                    <td className="fb-name py-3">
                       <span className={`block text-foreground ${unread ? 'font-bold' : 'font-normal'}`}>{guestName(r)}</span>
                     </td>
-                    <td className={`py-3 ${unread ? 'font-bold text-foreground' : 'text-muted'}`}>{responseDateTime(r).dateTime}</td>
-                    <td className="py-3 text-center font-medium">{svc ?? <span className="text-subtle">—</span>}</td>
-                    <td className="max-w-[280px] py-3 pr-4">
+                    <td className={`fb-date py-3 ${unread ? 'font-bold text-foreground' : 'text-muted'}`}>{responseDateTime(r).dateTime}</td>
+                    <td data-label="Service" className="fb-service py-3 text-center font-medium">{svc ?? <span className="text-subtle">—</span>}</td>
+                    <td className="fb-comment max-w-[280px] py-3 pr-4">
                       {r.verbatim ? (
-                        <p className={`text-foreground ${unread ? 'font-bold' : ''} ${showFull ? '' : 'line-clamp-1'}`}>{r.verbatim}</p>
+                        <p className={`text-foreground ${unread ? 'font-bold' : ''} ${showFull ? '' : 'line-clamp-2 sm:line-clamp-1'}`}>{r.verbatim}</p>
                       ) : (
                         <span className="text-subtle">—</span>
                       )}
                     </td>
-                    <td className="py-3 text-center">
+                    <td data-label="Alert" className="fb-alert py-3 text-center">
                       {alertState === 'closed' ? (
                         <span className="inline-flex items-center gap-1 rounded-md bg-background px-2 py-1 text-[11px] font-semibold text-muted">
                           <Lock className="h-3 w-3" /> CLOSED
@@ -386,7 +408,7 @@ function FeedbackView({ q }: { q: string }) {
                         <span className="text-subtle">—</span>
                       )}
                     </td>
-                    <td className="py-3 pr-4" onClick={(e) => e.stopPropagation()}>
+                    <td className="fb-reply py-3 pr-4" onClick={(e) => e.stopPropagation()}>
                       <div className="flex items-center justify-center gap-1.5">
                         {acts > 0 && <span className="text-xs text-muted">{acts}</span>}
                         <button
@@ -414,16 +436,16 @@ function FeedbackView({ q }: { q: string }) {
           </span>
           <div className="flex gap-2">
             <button
-              onClick={() => setPage(Math.max(0, clampedPage - 1))}
+              onClick={() => turnPage(Math.max(0, clampedPage - 1))}
               disabled={clampedPage === 0}
-              className="rounded-lg border px-3 py-1.5 font-medium transition hover:bg-black/[0.03] disabled:opacity-40"
+              className="rounded-lg border px-3 py-1.5 font-medium max-sm:min-h-11 max-sm:px-5 transition hover:bg-black/[0.03] disabled:opacity-40"
             >
               Previous
             </button>
             <button
-              onClick={() => setPage(Math.min(pageCount - 1, clampedPage + 1))}
+              onClick={() => turnPage(Math.min(pageCount - 1, clampedPage + 1))}
               disabled={clampedPage >= pageCount - 1}
-              className="rounded-lg border px-3 py-1.5 font-medium transition hover:bg-black/[0.03] disabled:opacity-40"
+              className="rounded-lg border px-3 py-1.5 font-medium max-sm:min-h-11 max-sm:px-5 transition hover:bg-black/[0.03] disabled:opacity-40"
             >
               Next
             </button>
@@ -446,12 +468,14 @@ function ChevronsUpDownIcon() {
 
 function SortableTh({
   label,
+  short,
   active,
   desc,
   onClick,
   indicator,
 }: {
   label: string;
+  short: string; // on phones
   active: boolean;
   desc: boolean;
   onClick: () => void;
@@ -461,16 +485,19 @@ function SortableTh({
     <th
       scope="col"
       aria-sort={active ? (desc ? 'descending' : 'ascending') : 'none'}
-      className="py-3 font-medium"
+      className="st-keep py-3 font-medium"
     >
       <button onClick={onClick} className="inline-flex items-center justify-center gap-1 text-center hover:text-foreground">
-        {label}
+        <span className="max-sm:hidden">{label}</span>
+        <span className="sm:hidden">{short}</span>
         {indicator}
       </button>
     </th>
   );
 }
 
+
+const LIST_SCROLL = 'sentia.feedback.scroll';
 
 // Where reviews that aren't about one location go.
 const CENTRAL = 'central';
@@ -497,7 +524,7 @@ function Dropdown({
         <select
           value={value}
           onChange={(e) => onChange(e.target.value)}
-          className="min-w-[150px] appearance-none rounded-full border bg-card px-4 py-2 pr-9 text-sm text-foreground outline-none focus:border-brand"
+          className="w-full min-w-0 sm:min-w-[150px] appearance-none rounded-full border bg-card px-4 py-2 pr-9 text-sm text-foreground outline-none focus:border-brand"
         >
           {options.map((o) => (
             <option key={o.v} value={o.v}>

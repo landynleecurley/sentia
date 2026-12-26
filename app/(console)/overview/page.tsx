@@ -105,8 +105,8 @@ export default function OverviewPage() {
       />
 
       {/* KPI row */}
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <Card className="p-5">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+        <Card className="p-4 max-sm:col-span-2 sm:p-5">
           <div className="flex items-center justify-between">
             <span className="text-sm font-medium text-muted">Net Promoter Score</span>
             <Delta value={npsNow - nps(prev)} />
@@ -131,6 +131,7 @@ export default function OverviewPage() {
         />
         <Kpi
           label="Responses"
+          wide
           value={cur.length.toLocaleString()}
           delta={cur.length - prev.length}
           color="var(--pos)"
@@ -259,7 +260,7 @@ export default function OverviewPage() {
         </div>
         <div className="divide-y">
           {alerts.map((a) => (
-            <div key={a.id} className="flex items-start gap-4 p-4">
+            <div key={a.id} className="flex items-start gap-4 p-4 max-sm:flex-wrap">
               <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-brand-soft text-xs font-bold text-brand">
                 {initials(a.customer)}
               </span>
@@ -271,11 +272,11 @@ export default function OverviewPage() {
                     {scoreLabel(a)} · <SourceLabel r={a} /> · {relativeTime(a.daysAgo)}
                   </span>
                 </div>
-                <p className="mt-1 truncate text-sm text-muted">“{a.verbatim}”</p>
+                <p className="mt-1 text-sm sm:truncate text-muted">“{a.verbatim}”</p>
               </div>
               <Link
                 href="/cases"
-                className="shrink-0 rounded-lg border px-3 py-1.5 text-xs font-semibold transition hover:border-brand hover:text-brand"
+                className="shrink-0 rounded-lg border px-3 py-1.5 text-xs font-semibold transition max-sm:ml-13 max-sm:py-3 hover:border-brand hover:text-brand"
               >
                 Create case
               </Link>
@@ -389,6 +390,7 @@ function Kpi({
   series,
   footer,
   sample,
+  wide = false,
 }: {
   label: string;
   value: string;
@@ -399,9 +401,10 @@ function Kpi({
   series: number[];
   footer?: string;
   sample?: number;
+  wide?: boolean; // the full row on phones
 }) {
   return (
-    <Card className="flex flex-col p-5">
+    <Card className={`flex flex-col p-4 sm:p-5 ${wide ? 'max-sm:col-span-2' : ''}`}>
       <div className="flex items-center justify-between">
         <span className="text-sm font-medium text-muted">{label}</span>
         <Delta value={delta} invert={invert} />

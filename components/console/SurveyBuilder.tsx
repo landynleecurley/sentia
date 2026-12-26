@@ -75,6 +75,8 @@ function Editor({ initial, edit }: { initial: Survey; edit: Edit }) {
   const [questions, setQuestions] = useState<Question[]>(initial.questions);
   const [activeId, setActiveId] = useState<string>(initial.questions[0]?.id ?? '');
   const [saved, setSaved] = useState(false);
+  // Below lg, the questions or the preview, not both.
+  const [pane, setPane] = useState<'edit' | 'preview'>('edit');
 
   const update = (id: string, patch: Partial<Question>) =>
     setQuestions((qs) => qs.map((q) => (q.id === id ? { ...q, ...patch } : q)));
@@ -107,6 +109,7 @@ function Editor({ initial, edit }: { initial: Survey; edit: Edit }) {
         </Link>
       )}
       <PageHead
+        dockActions
         title={edit ? 'Edit survey' : 'Design a survey'}
         subtitle={
           edit
@@ -131,9 +134,22 @@ function Editor({ initial, edit }: { initial: Survey; edit: Edit }) {
         }
       />
 
-      <div className="grid gap-4 lg:grid-cols-[1fr_420px]">
+      <div role="group" aria-label="View" className="mb-4 flex rounded-lg border bg-card p-0.5 lg:hidden">
+        {(['edit', 'preview'] as const).map((p) => (
+          <button
+            key={p}
+            onClick={() => setPane(p)}
+            aria-pressed={pane === p}
+            className={`min-h-11 flex-1 rounded-md text-sm font-medium transition ${pane === p ? 'bg-brand text-white' : 'text-muted'}`}
+          >
+            {p === 'edit' ? 'Questions' : 'Preview'}
+          </button>
+        ))}
+      </div>
+
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1fr_420px]">
         {/* Builder */}
-        <div className="space-y-4">
+        <div className={`space-y-4 ${pane === 'edit' ? '' : 'max-lg:hidden'}`}>
           <Card className="p-4">
             <label className="block text-xs font-medium text-muted">Survey name</label>
             <input
@@ -147,7 +163,7 @@ function Editor({ initial, edit }: { initial: Survey; edit: Edit }) {
                 <button
                   key={k}
                   onClick={() => insertToken(k)}
-                  className="rounded-md bg-brand-soft px-2 py-0.5 text-[11px] font-medium text-brand transition hover:brightness-95"
+                  className="rounded-md bg-brand-soft px-2 py-0.5 max-sm:min-h-9 text-[11px] font-medium text-brand transition hover:brightness-95"
                   title={`Personalises to “${tokenVals[k]}”`}
                 >
                   {k}
@@ -165,20 +181,20 @@ function Editor({ initial, edit }: { initial: Survey; edit: Edit }) {
               <Card key={q.id} className={`p-4 transition ${active ? 'ring-2 ring-brand/30' : ''}`}>
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
-                    <GripVertical className="h-4 w-4 text-subtle" />
+                    <GripVertical className="h-4 w-4 text-subtle max-sm:hidden" />
                     <span className="inline-flex items-center gap-1.5 rounded-md bg-brand-soft px-2 py-0.5 text-xs font-medium text-brand">
                       <M.icon className="h-3.5 w-3.5" /> {M.label}
                     </span>
                     <span className="text-xs text-muted">Q{i + 1}</span>
                   </div>
                   <div className="flex items-center gap-1">
-                    <button onClick={() => move(q.id, -1)} disabled={i === 0} aria-label="Move up" className="rounded p-1 text-muted transition hover:bg-black/[0.04] disabled:opacity-30">
+                    <button onClick={() => move(q.id, -1)} disabled={i === 0} aria-label="Move up" className="rounded p-1 max-sm:p-3 text-muted transition hover:bg-black/[0.04] disabled:opacity-30">
                       <ArrowUp className="h-4 w-4" />
                     </button>
-                    <button onClick={() => move(q.id, 1)} disabled={i === questions.length - 1} aria-label="Move down" className="rounded p-1 text-muted transition hover:bg-black/[0.04] disabled:opacity-30">
+                    <button onClick={() => move(q.id, 1)} disabled={i === questions.length - 1} aria-label="Move down" className="rounded p-1 max-sm:p-3 text-muted transition hover:bg-black/[0.04] disabled:opacity-30">
                       <ArrowDown className="h-4 w-4" />
                     </button>
-                    <button onClick={() => remove(q.id)} aria-label="Delete question" className="rounded p-1 text-muted transition hover:bg-neg/10 hover:text-neg-ink">
+                    <button onClick={() => remove(q.id)} aria-label="Delete question" className="rounded p-1 max-sm:p-3 text-muted transition hover:bg-neg/10 hover:text-neg-ink">
                       <Trash2 className="h-4 w-4" />
                     </button>
                   </div>
@@ -207,7 +223,7 @@ function Editor({ initial, edit }: { initial: Survey; edit: Edit }) {
                               skip: q.skip === opt ? val : q.skip,
                             });
                           }}
-                          className="flex-1 rounded-md border bg-background px-2.5 py-1.5 text-sm outline-none focus:border-brand"
+                          className="min-w-0 flex-1 rounded-md border bg-background px-2.5 py-1.5 text-sm outline-none focus:border-brand"
                         />
                         <button
                           onClick={() =>
@@ -217,7 +233,7 @@ function Editor({ initial, edit }: { initial: Survey; edit: Edit }) {
                             })
                           }
                           aria-label="Remove option"
-                          className="rounded p-1 text-subtle transition hover:text-neg-ink"
+                          className="rounded p-1 max-sm:p-3 text-subtle transition hover:text-neg-ink"
                         >
                           <X className="h-3.5 w-3.5" />
                         </button>
@@ -225,7 +241,7 @@ function Editor({ initial, edit }: { initial: Survey; edit: Edit }) {
                     ))}
                     <button
                       onClick={() => update(q.id, { options: [...(q.options ?? []), `Option ${(q.options?.length ?? 0) + 1}`] })}
-                      className="inline-flex items-center gap-1 text-xs font-medium text-brand hover:underline"
+                      className="inline-flex items-center gap-1 text-xs font-medium text-brand hover:underline max-sm:min-h-11"
                     >
                       <Plus className="h-3.5 w-3.5" /> Add option
                     </button>
@@ -311,7 +327,7 @@ function Editor({ initial, edit }: { initial: Survey; edit: Edit }) {
         </div>
 
         {/* Live preview */}
-        <div className="lg:sticky lg:top-6 lg:self-start">
+        <div className={`lg:sticky lg:top-6 lg:self-start ${pane === 'preview' ? '' : 'max-lg:hidden'}`}>
           <div className="mb-2 flex items-center gap-1.5 text-xs font-medium text-muted">
             <Eye className="h-3.5 w-3.5" /> Live preview
           </div>

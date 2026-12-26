@@ -28,7 +28,6 @@ export {
   LuLoaderCircle as Loader2,
   LuLock as Lock,
   LuMail as Mail,
-  LuMenu as Menu,
   LuMessageSquare as MessageSquare,
   LuMessagesSquare as MessagesSquare,
   LuPencil as Pencil,
@@ -72,4 +71,5 @@ export {
   LuToggleLeft as ToggleLeft,
   LuPlug as Plug,
   LuEyeOff as EyeOff,
+  LuEllipsis as MoreHorizontal,
 } from 'react-icons/lu';

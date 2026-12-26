@@ -58,7 +58,7 @@ export default function DriversPage() {
       />
 
       {/* Summary */}
-      <div className="mb-4 grid gap-4 sm:grid-cols-3">
+      <div className="stat-list mb-4 grid gap-4 sm:grid-cols-3">
         <Card className="flex items-center gap-3 p-4">
           <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-neg/10 text-neg-ink">
             <TrendingDown className="h-5 w-5" />
@@ -101,10 +101,10 @@ export default function DriversPage() {
 
       {/* Priority matrix */}
       <Card className="mb-4 p-5">
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-x-2">
           <ChartColumn className="h-4 w-4 text-brand" />
           <h3 className="font-semibold">Priority matrix</h3>
-          <span className="text-xs text-muted">impact on score × how often it’s mentioned</span>
+          <span className="text-xs text-muted max-sm:w-full">impact on score × how often it’s mentioned</span>
         </div>
 
         <div className="mt-5 flex gap-1">
@@ -132,11 +132,11 @@ export default function DriversPage() {
                 // keep labels off the top/bottom edges, otherwise alternate to avoid overlap
                 const below = top > 82 ? false : top < 18 ? true : i % 2 === 0;
                 return (
-                  <div
+                  <button
+                    type="button"
                     key={d.theme}
-                    role="img"
                     aria-label={bubbleLabel(d)}
-                    className="group absolute z-0 -translate-x-1/2 -translate-y-1/2 hover:z-20"
+                    className="group absolute z-0 -translate-x-1/2 -translate-y-1/2 rounded-full outline-none hover:z-20 focus:z-20 focus-visible:ring-2 focus-visible:ring-brand"
                     style={{ left: `${left}%`, top: `${top}%` }}
                   >
                     <span
@@ -164,13 +164,13 @@ export default function DriversPage() {
                     )}
                     <span
                       aria-hidden
-                      className={`pointer-events-none absolute left-1/2 -translate-x-1/2 whitespace-nowrap rounded bg-card/95 px-1 py-0.5 text-[10px] font-medium text-muted opacity-0 shadow-sm ring-1 ring-line transition-opacity duration-150 group-hover:opacity-100 ${
+                      className={`pointer-events-none absolute left-1/2 -translate-x-1/2 whitespace-nowrap rounded bg-card/95 px-1 py-0.5 text-[10px] font-medium text-muted opacity-0 shadow-sm ring-1 ring-line transition-opacity duration-150 group-hover:opacity-100 group-focus:opacity-100 ${
                         below ? 'top-full mt-1.5' : 'bottom-full mb-1.5'
                       }`}
                     >
                       {d.theme}
                     </span>
-                  </div>
+                  </button>
                 );
               })}
             </div>
@@ -178,7 +178,7 @@ export default function DriversPage() {
             {/* x-axis + legend */}
             <div className="mt-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t pt-2 text-[10px] text-muted">
               <span>← fewer mentions</span>
-              <span className="flex items-center gap-3">
+              <span className="flex flex-wrap items-center gap-x-3 gap-y-1 max-sm:order-last max-sm:w-full">
                 <span className="flex items-center gap-1">
                   <ScoreFace sentiment="negative" className="h-3.5 w-3.5" /> Drags score
                 </span>
@@ -208,7 +208,7 @@ export default function DriversPage() {
           </div>
         </div>
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[720px] text-sm">
+          <table className="stack-table w-full text-sm sm:min-w-[720px]">
             <thead>
               <tr className="border-b text-left text-xs text-muted">
                 <th className="px-4 py-3 font-medium">Driver</th>
@@ -221,7 +221,7 @@ export default function DriversPage() {
             <tbody>
               {ds.map((d) => (
                 <tr key={d.theme} className="border-b transition last:border-0 hover:bg-black/[0.015]">
-                  <td className="px-4 py-3">
+                  <td className="st-title px-4 py-3">
                     <Link
                       href={`/themes?t=${encodeURIComponent(d.theme)}`}
                       className="font-medium hover:text-brand hover:underline"
@@ -229,10 +229,10 @@ export default function DriversPage() {
                       {d.theme}
                     </Link>
                   </td>
-                  <td className="py-3 text-muted">
+                  <td data-label="Mentions" className="py-3 text-muted">
                     {d.count} <span className="text-subtle">· {d.share}%</span>
                   </td>
-                  <td className="py-3">
+                  <td data-label="Net sentiment" className="py-3">
                     <span
                       className={`rounded-md px-1.5 py-0.5 text-xs font-semibold ${
                         d.sentiment >= 20 ? 'bg-pos/10 text-pos-ink' : d.sentiment <= -20 ? 'bg-neg/10 text-neg-ink' : 'bg-neu/10 text-neu-ink'
@@ -242,7 +242,7 @@ export default function DriversPage() {
                       {d.sentiment}
                     </span>
                   </td>
-                  <td className="py-3">
+                  <td data-label="Score impact" className="py-3">
                     <div className="flex items-center gap-2">
                       <div className="relative h-1.5 w-28 rounded-full bg-line">
                         <div
@@ -260,7 +260,7 @@ export default function DriversPage() {
                       </span>
                     </div>
                   </td>
-                  <td className="py-3 pr-4 font-medium">
+                  <td data-label="Revenue at risk" className="py-3 pr-4 font-medium">
                     {d.revenueExposure > 0 ? money(d.revenueExposure) : <span className="text-subtle">—</span>}
                   </td>
                 </tr>

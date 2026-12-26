@@ -1,4 +1,4 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import { Inter } from 'next/font/google';
 import './globals.css';
 
@@ -27,6 +27,10 @@ export const metadata: Metadata = {
     description: DESCRIPTION,
   },
 };
+
+// Draw to the screen's edges, so the console's bottom bars can sit clear of the
+// home indicator with env(safe-area-inset-bottom).
+export const viewport: Viewport = { viewportFit: 'cover', themeColor: '#ffffff' };
 
 export default function RootLayout({
   children,

@@ -31,7 +31,7 @@ export const NAV = [
   { href: '/programs', label: 'Programs', icon: ClipboardList },
 ];
 
-export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
+export function Sidebar() {
   const path = usePathname() ?? '';
   const { orgName } = useVertical();
   return (
@@ -46,7 +46,6 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
             <Link
               key={n.href}
               href={n.href}
-              onClick={onNavigate}
               aria-current={active ? 'page' : undefined}
               className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition ${
                 active ? 'bg-brand text-white shadow-sm' : 'text-slate-400 hover:bg-white/5 hover:text-white'
@@ -61,7 +60,6 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
       <div className="border-t border-sidebar-line p-3">
         <Link
           href="/settings"
-          onClick={onNavigate}
           aria-current={path === '/settings' ? 'page' : undefined}
           className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition ${
             path === '/settings' || path.startsWith('/settings/')

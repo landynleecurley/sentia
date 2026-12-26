@@ -111,3 +111,118 @@ body {
 .skip-link:focus {
   top: 1rem;
 }
+
+/* Wide console tables become one card per row on phones: a title line, then
+   each figure under its own name (from data-label). */
+@media (max-width: 639px) {
+  .stack-table,
+  .stack-table tbody { display: block; }
+  .stack-table thead { display: none; }
+  .stack-table tbody tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem 1rem;
+    padding: 1rem;
+  }
+  .stack-table tbody td { display: block; max-width: none; padding: 0; text-align: left; }
+  .stack-table tbody td[colspan],
+  .stack-table .st-title,
+  .stack-table .st-wide { grid-column: 1 / -1; }
+  .stack-table tbody td[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    margin-bottom: 0.25rem;
+    font-family: var(--font-sans), sans-serif;
+    font-size: 0.6875rem;
+    font-weight: 500;
+    color: var(--muted);
+  }
+
+  /* Feedback reads like an inbox, and keeps select-all and its sort buttons. */
+  .feedback-table thead { display: block; }
+  .feedback-table thead tr { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 1rem; padding: 0.5rem 1rem; }
+  .feedback-table thead th { display: none; }
+  .feedback-table thead th.st-keep { display: block; width: auto; padding: 0; }
+  .feedback-table thead button { min-height: 2.25rem; }
+  .feedback-table tbody tr {
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
+    grid-template-areas:
+      'select name score star'
+      '. date date reply'
+      '. comment comment comment'
+      '. store service alert';
+    align-items: center;
+    gap: 0.125rem 0.75rem;
+  }
+  .feedback-table tbody tr:has(td[colspan]) { display: block; }
+  .fb-select { grid-area: select; }
+  .fb-select input, .feedback-table thead input { width: 1.25rem; height: 1.25rem; }
+  .fb-name { grid-area: name; }
+  .fb-score { grid-area: score; }
+  .fb-star { grid-area: star; }
+  .fb-date { grid-area: date; font-size: 0.75rem; }
+  .fb-reply { grid-area: reply; }
+  .fb-comment { grid-area: comment; }
+  .fb-store { grid-area: store; }
+  .fb-service { grid-area: service; }
+  .fb-alert { grid-area: alert; }
+  .fb-service:has(> .text-subtle),
+  .fb-alert:has(> .text-subtle) { display: none; }
+  .feedback-table tbody td:is(.fb-store, .fb-service)[data-label]::before { display: inline; margin-right: 0.375rem; }
+  .fb-star button,
+  .fb-reply button { display: grid; min-width: 2.25rem; min-height: 2.25rem; place-items: center; }
+}
+
+/* iOS zooms the page when a focused field's text is under 16px. */
+@media (max-width: 639px) {
+  input:not([type='checkbox'], [type='radio'], [type='range']),
+  select,
+  textarea { font-size: 16px; }
+}
+
+/* Phone and tablet chrome: the tab bar, and room for it under the page. */
+:root { --tabbar: calc(3.5rem + env(safe-area-inset-bottom)); }
+body {
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
+}
+@media (max-width: 1023px) {
+  .console-main { padding-bottom: calc(var(--tabbar) + 1rem); }
+}
+@media (max-width: 639px) {
+  .console-main:has([data-dock]) { padding-bottom: calc(var(--tabbar) + 5rem); }
+
+  /* Page actions share the full width, tall enough to tap. */
+  .page-actions { flex-wrap: nowrap; }
+  .page-actions > * { flex: 1; min-width: 0; min-height: 2.75rem; justify-content: center; text-align: center; }
+  .page-actions select { text-align: left; }
+  .page-actions > a { display: inline-flex; align-items: center; }
+  .page-actions > div > button { flex: 1; padding-inline: 0.25rem; }
+  .dock {
+    position: fixed;
+    inset: auto 0 var(--tabbar);
+    z-index: 30;
+    border-top: 1px solid var(--line);
+    background: var(--card);
+    padding: 0.625rem 1rem;
+  }
+
+  /* A stack of summary cards reads as one list instead of a screenful. */
+  .stat-list {
+    gap: 0;
+    overflow: hidden;
+    border: 1px solid var(--line);
+    border-radius: 0.75rem;
+    background: var(--card);
+  }
+  .stat-list > * { border: 0; border-radius: 0; padding: 0.75rem 1rem; }
+  .stat-list > * + * { border-top: 1px solid var(--line); }
+}
+
+@keyframes sheet-in {
+  from { transform: translateY(100%); }
+}
+.sheet-in { animation: sheet-in 0.22s ease-out; }
+@media (prefers-reduced-motion: reduce) {
+  .sheet-in { animation: none; }
+}

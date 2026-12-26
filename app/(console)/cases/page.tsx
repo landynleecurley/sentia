@@ -24,6 +24,8 @@ export default function CasesPage() {
   const { cases, move } = useCases();
   const [highOnly, setHighOnly] = useState(false);
   const [sort, setSort] = useState<'newest' | 'oldest' | 'priority'>('newest');
+  // Below lg the board shows one column at a time.
+  const [column, setColumn] = useState<CaseStatus>('open');
   const [selId, setSelId] = useState<string | null>(null);
   const sel = selId ? (cases.find((c) => c.id === selId) ?? null) : null;
 
@@ -69,20 +71,39 @@ export default function CasesPage() {
       />
 
       {/* Stats */}
-      <div className="mb-4 grid gap-4 sm:grid-cols-4">
+      <div className="mb-4 hidden gap-4 sm:grid sm:grid-cols-4">
         <Stat label="Open" value={count('open')} icon={Inbox} tone="text-neu" />
         <Stat label="In progress" value={count('progress')} icon={CircleDot} tone="text-brand" />
         <Stat label="Resolved" value={count('resolved')} icon={CheckCircle2} tone="text-pos" />
         <Stat label="SLA at risk (open 5+ days)" value={overdue} icon={AlertTriangle} tone="text-neg" />
       </div>
 
+      {/* Column picker, in place of the side-by-side board */}
+      <div role="group" aria-label="Case status" className="mb-3 flex rounded-lg border bg-card p-0.5 lg:hidden">
+        {COLUMNS.map((col) => (
+          <button
+            key={col.id}
+            onClick={() => setColumn(col.id)}
+            aria-pressed={column === col.id}
+            className={`min-h-11 flex-1 rounded-md text-sm font-medium transition ${column === col.id ? 'bg-brand text-white' : 'text-muted'}`}
+          >
+            {col.label} <span className="tabular-nums opacity-80">{count(col.id)}</span>
+          </button>
+        ))}
+      </div>
+      {overdue > 0 && (
+        <p className="mb-3 flex items-center gap-1.5 text-sm text-neg-ink sm:hidden">
+          <AlertTriangle className="h-4 w-4" /> {overdue} {overdue === 1 ? 'case' : 'cases'} at risk of missing SLA (open 5+ days)
+        </p>
+      )}
+
       {/* Board */}
       <div className="grid gap-4 lg:grid-cols-3">
         {COLUMNS.map((col) => {
           const list = shown.filter((c) => c.status === col.id);
           return (
-            <div key={col.id} className="rounded-xl border bg-background/60">
-              <div className="flex items-center justify-between px-4 py-3">
+            <div key={col.id} className={`rounded-xl lg:border lg:bg-background/60 ${column === col.id ? '' : 'max-lg:hidden'}`}>
+              <div className="hidden items-center justify-between px-4 py-3 lg:flex">
                 <span className="flex items-center gap-2 text-sm font-semibold">
                   <span className={`h-2.5 w-2.5 rounded-full ${col.dot}`} />
                   {col.label}
@@ -91,7 +112,7 @@ export default function CasesPage() {
                   {list.length}
                 </span>
               </div>
-              <div className="space-y-3 p-3 pt-0">
+              <div className="space-y-3 lg:p-3 lg:pt-0">
                 {list.length === 0 && (
                   <p className="rounded-lg border border-dashed py-8 text-center text-xs text-subtle">
                     Nothing here
@@ -167,7 +188,7 @@ function CaseCard({
           {c.status === 'open' && (
             <button
               onClick={() => onMove(c.id, 'progress')}
-              className="inline-flex items-center gap-1 rounded-md border px-2 py-1 text-xs font-semibold hover:border-brand hover:text-brand"
+              className="inline-flex items-center gap-1 rounded-md border px-2 py-1 text-xs max-sm:min-h-11 max-sm:px-3 font-semibold hover:border-brand hover:text-brand"
             >
               <Play className="h-3 w-3" /> Start
             </button>
@@ -175,7 +196,7 @@ function CaseCard({
           {c.status !== 'resolved' ? (
             <button
               onClick={() => onMove(c.id, 'resolved')}
-              className="inline-flex items-center gap-1 rounded-md bg-pos/10 px-2 py-1 text-xs font-semibold text-pos hover:bg-pos/20"
+              className="inline-flex items-center gap-1 rounded-md bg-pos/10 px-2 py-1 text-xs max-sm:min-h-11 max-sm:px-3 font-semibold text-pos hover:bg-pos/20"
             >
               <Check className="h-3 w-3" /> Resolve
             </button>
@@ -186,7 +207,7 @@ function CaseCard({
               </span>
               <button
                 onClick={() => onMove(c.id, 'open')}
-                className="inline-flex items-center gap-1 rounded-md border px-2 py-1 text-xs font-semibold text-muted hover:text-foreground"
+                className="inline-flex items-center gap-1 rounded-md border px-2 py-1 text-xs max-sm:min-h-11 max-sm:px-3 font-semibold text-muted hover:text-foreground"
               >
                 <RotateCcw className="h-3 w-3" /> Reopen
               </button>
@@ -239,7 +260,7 @@ function CaseDetail({
               {c.priority}
             </span>
           </div>
-          <button aria-label="Close" onClick={onClose} className="rounded-lg p-1 hover:bg-black/5">
+          <button aria-label="Close" onClick={onClose} className="-mr-2 grid h-11 w-11 place-items-center rounded-lg hover:bg-black/5">
             <X className="h-5 w-5" />
           </button>
         </div>
@@ -315,7 +336,7 @@ function CaseDetail({
           </Link>
         </div>
 
-        <div className="shrink-0 border-t p-4">
+        <div className="shrink-0 border-t p-4 pb-[calc(1rem+env(safe-area-inset-bottom))]">
           <div className="flex gap-2">
             {c.status === 'open' && (
               <button

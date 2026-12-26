@@ -3,7 +3,12 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
-import { Menu, Search, Bell, ExternalLink, Sparkles, Users, MessagesSquare, Settings } from '@/lib/icons';
+import { createPortal } from 'react-dom';
+import { Search, Bell, ExternalLink, Sparkles, Users, MessagesSquare, Settings } from '@/lib/icons';
+import { Logo } from '@/components/Logo';
+import { Sheet, useScrollLock } from '@/components/console/Sheet';
+import { useFocusTrap } from '@/components/console/useFocusTrap';
+import { isPhone } from '@/lib/viewport';
 import { NAV } from '@/components/console/Sidebar';
 import { RESPONSES, THEMES, relativeTime, scoreLabel } from '@/lib/data';
 import { customers } from '@/lib/customers';
@@ -159,90 +164,157 @@ function SearchBox() {
   );
 }
 
+/** Search on phones: its own screen, with results filling the space above the keyboard. */
+function SearchScreen({ onClose }: { onClose: () => void }) {
+  const router = useRouter();
+  const ref = useFocusTrap<HTMLDivElement>(onClose);
+  useScrollLock();
+  const [q, setQ] = useState('');
+  const results = useMemo(() => searchAll(q), [q]);
+  const go = (r: Result | undefined) => {
+    if (!r) return;
+    onClose();
+    router.push(r.href);
+  };
+  return createPortal(
+    <div ref={ref} role="dialog" aria-modal="true" aria-label="Search" className="fixed inset-0 z-50 flex flex-col bg-card">
+      <form
+        role="search"
+        onSubmit={(e) => {
+          e.preventDefault();
+          go(results[0]);
+        }}
+        className="flex h-14 shrink-0 items-center gap-1 border-b pl-4 pr-1"
+      >
+        <Search className="h-5 w-5 shrink-0 text-subtle" />
+        <input
+          data-autofocus
+          type="search"
+          enterKeyHint="search"
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+          placeholder="Feedback, customers, themes…"
+          aria-label="Search"
+          autoComplete="off"
+          className="h-full min-w-0 flex-1 bg-transparent px-2 outline-none"
+        />
+        <button type="button" onClick={onClose} className="h-11 px-3 text-sm font-medium text-brand">
+          Cancel
+        </button>
+      </form>
+      <div className="flex-1 overflow-y-auto overscroll-contain p-2 pb-[env(safe-area-inset-bottom)]">
+        {results.length === 0 && (
+          <p className="px-3 py-10 text-center text-sm text-muted">Type at least two letters to search comments, customers, themes and pages.</p>
+        )}
+        {results.map((r, i) => (
+          <div key={r.key}>
+            {(i === 0 || results[i - 1].group !== r.group) && (
+              <p className="px-3 pb-1 pt-3 text-[11px] font-semibold uppercase tracking-wider text-muted">{r.group}</p>
+            )}
+            <button type="button" onClick={() => go(r)} className="flex min-h-12 w-full items-center gap-3 rounded-lg px-3 py-2 text-left active:bg-brand-soft">
+              <r.icon className="h-5 w-5 shrink-0 text-subtle" />
+              <span className="min-w-0">
+                <span className="block text-sm font-medium">{r.label}</span>
+                {r.hint && <span className="block text-xs text-muted">{r.hint}</span>}
+              </span>
+            </button>
+          </div>
+        ))}
+      </div>
+    </div>,
+    document.body,
+  );
+}
+
 const ALERTS = RESPONSES.filter((r) => r.sentiment === 'negative' && r.score <= 3).slice(0, 6);
 
 function Notifications() {
-  const [open, setOpen] = useState(false);
+  // A dropdown beside the bell, or a sheet on phones.
+  const [open, setOpen] = useState<'menu' | 'sheet' | null>(null);
   const [seen, setSeen] = useState(false);
+  const close = () => setOpen(null);
+  const markRead = !seen && (
+    <button type="button" onClick={() => setSeen(true)} className="text-xs font-medium text-brand hover:underline max-sm:min-h-11">
+      Mark all read
+    </button>
+  );
+  const rows = ALERTS.map((r) => (
+    <li key={r.id}>
+      <Link href={`/customers?c=${encodeURIComponent(r.customer)}`} onClick={close} className="flex gap-3 px-4 py-3 hover:bg-black/[0.02]">
+        <span className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${seen ? 'bg-line' : 'bg-neg'}`} />
+        <span className="min-w-0">
+          <span className="block text-sm">
+            <span className="font-medium">{r.customer}</span>{' '}
+            <span className="text-muted">
+              · {scoreLabel(r)} · <SourceLabel r={r} />
+            </span>
+          </span>
+          <span className="mt-0.5 block truncate text-sm text-muted">“{r.verbatim}”</span>
+          <span className="mt-0.5 block text-xs text-subtle">{relativeTime(r.daysAgo)}</span>
+        </span>
+      </Link>
+    </li>
+  ));
+  const footer = (
+    <Link href="/cases" onClick={close} className="block border-t px-4 py-2.5 text-center text-sm font-medium text-brand hover:bg-black/[0.02] max-sm:py-3.5">
+      Open the cases board
+    </Link>
+  );
   return (
     <div
       className="relative"
       onBlur={(e) => {
-        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setOpen(false);
+        if (open === 'menu' && !e.currentTarget.contains(e.relatedTarget as Node | null)) close();
       }}
-      onKeyDown={(e) => e.key === 'Escape' && setOpen(false)}
+      onKeyDown={(e) => e.key === 'Escape' && close()}
     >
       <button
         type="button"
         aria-label={seen ? 'Notifications' : `Notifications, ${ALERTS.length} new`}
-        aria-expanded={open}
-        onClick={() => setOpen((o) => !o)}
-        className="relative grid h-9 w-9 place-items-center rounded-lg hover:bg-black/5"
+        aria-expanded={open !== null}
+        onClick={() => setOpen((o) => (o ? null : isPhone() ? 'sheet' : 'menu'))}
+        className="relative grid h-11 w-11 place-items-center rounded-lg hover:bg-black/5 sm:h-9 sm:w-9"
       >
         <Bell className="h-5 w-5" />
-        {!seen && <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-neg" />}
+        {!seen && <span className="absolute right-2.5 top-2.5 h-2 w-2 rounded-full bg-neg sm:right-1.5 sm:top-1.5" />}
       </button>
-      {open && (
+      {open === 'menu' && (
         <div className="absolute right-0 top-full z-50 mt-2 w-[22rem] max-w-[calc(100vw-2rem)] rounded-xl border bg-card shadow-xl">
           <div className="flex items-center justify-between border-b px-4 py-3">
             <p className="text-sm font-semibold">Detractor alerts</p>
-            {!seen && (
-              <button type="button" onClick={() => setSeen(true)} className="text-xs font-medium text-brand hover:underline">
-                Mark all read
-              </button>
-            )}
+            {markRead}
           </div>
-          <ul className="max-h-96 divide-y overflow-y-auto">
-            {ALERTS.map((r) => (
-              <li key={r.id}>
-                <Link
-                  href={`/customers?c=${encodeURIComponent(r.customer)}`}
-                  onClick={() => setOpen(false)}
-                  className="flex gap-3 px-4 py-3 hover:bg-black/[0.02]"
-                >
-                  <span className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${seen ? 'bg-line' : 'bg-neg'}`} />
-                  <span className="min-w-0">
-                    <span className="block text-sm">
-                      <span className="font-medium">{r.customer}</span>{' '}
-                      <span className="text-muted">
-                        · {scoreLabel(r)} · <SourceLabel r={r} />
-                      </span>
-                    </span>
-                    <span className="mt-0.5 block truncate text-sm text-muted">“{r.verbatim}”</span>
-                    <span className="mt-0.5 block text-xs text-subtle">{relativeTime(r.daysAgo)}</span>
-                  </span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-          <Link
-            href="/cases"
-            onClick={() => setOpen(false)}
-            className="block border-t px-4 py-2.5 text-center text-sm font-medium text-brand hover:bg-black/[0.02]"
-          >
-            Open the cases board
-          </Link>
+          <ul className="max-h-96 divide-y overflow-y-auto">{rows}</ul>
+          {footer}
         </div>
+      )}
+      {open === 'sheet' && (
+        <Sheet title="Detractor alerts" action={markRead} onClose={close}>
+          <ul className="divide-y">{rows}</ul>
+          {footer}
+        </Sheet>
       )}
     </div>
   );
 }
 
-export function Topbar({ onMenu }: { onMenu: () => void }) {
+export function Topbar() {
+  const [searching, setSearching] = useState(false);
   return (
-    <header className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b bg-card/85 px-4 backdrop-blur sm:px-6">
-      <button
-        type="button"
-        aria-label="Open menu"
-        onClick={onMenu}
-        className="grid h-9 w-9 place-items-center rounded-lg hover:bg-black/5 lg:hidden"
-      >
-        <Menu className="h-5 w-5" />
-      </button>
+    <header className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b bg-card/85 px-4 backdrop-blur sm:h-16 sm:px-6">
+      <Logo href="/overview" className="lg:hidden" />
 
       <SearchBox />
 
-      <div className="ml-auto flex items-center gap-2">
+      <div className="ml-auto flex items-center gap-1 max-sm:-mr-2 sm:gap-2">
+        <button
+          type="button"
+          aria-label="Search"
+          onClick={() => setSearching(true)}
+          className="grid h-11 w-11 place-items-center rounded-lg hover:bg-black/5 sm:hidden"
+        >
+          <Search className="h-5 w-5" />
+        </button>
         <Notifications />
         <Link
           href="/"
@@ -251,6 +323,7 @@ export function Topbar({ onMenu }: { onMenu: () => void }) {
           Site <ExternalLink className="h-3.5 w-3.5" />
         </Link>
       </div>
+      {searching && <SearchScreen onClose={() => setSearching(false)} />}
     </header>
   );
 }

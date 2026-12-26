@@ -23,6 +23,9 @@ const HEALTH: Record<Health, { label: string; dot: string; text: string; soft: s
   risk: { label: 'At risk', dot: 'bg-neg', text: 'text-neg-ink', soft: 'bg-neg/10', ring: 'ring-neg/40' },
 };
 
+const SCORING_NOTE =
+  'Scores average every survey on a 0–10 scale, so the NPS-style figure per stage counts all surveys and differs from the NPS-survey score on Overview. Healthy: average 7.5+ and under 15% negative. Watch: 6+ and under 30% negative. At risk: below that.';
+
 export default function JourneyPage() {
   const { vertical } = useVertical();
   const jstages = vertical.journeyStages;
@@ -90,7 +93,7 @@ export default function JourneyPage() {
       />
 
       {/* Summary */}
-      <div className="mb-4 grid gap-4 sm:grid-cols-3">
+      <div className="stat-list mb-4 grid gap-4 sm:grid-cols-3">
         <Card className="flex items-center gap-3 p-4">
           <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-brand-soft text-brand">
             <Route className="h-5 w-5" />
@@ -126,21 +129,21 @@ export default function JourneyPage() {
           </div>
         </Card>
       </div>
-      <p className="mb-4 text-xs text-muted">
-        Scores average every survey on a 0–10 scale, so the NPS-style figure per stage counts all surveys and
-        differs from the NPS-survey score on Overview. Healthy: average 7.5+ and under 15% negative. Watch: 6+ and
-        under 30% negative. At risk: below that.
-      </p>
+      <p className="mb-4 text-xs text-muted max-sm:hidden">{SCORING_NOTE}</p>
+      <details className="mb-4 text-xs text-muted sm:hidden">
+        <summary className="py-2 font-medium text-brand">How stages are scored</summary>
+        {SCORING_NOTE}
+      </details>
 
       {/* Journey ribbon */}
-      <Card className="mb-4 overflow-x-auto p-4">
+      <Card className="mb-4 snap-x scroll-px-4 overflow-x-auto p-4">
         <div className="flex min-w-max items-stretch gap-1">
           {stages.map((s, i) => {
             const h = HEALTH[s.health];
             const isSel = s.key === activeKey;
             const isFriction = s.key === friction.key;
             return (
-              <div key={s.key} className="flex items-center gap-1">
+              <div key={s.key} className="flex snap-start items-center gap-1">
                 <button
                   onClick={() => setSelKey(s.key)}
                   aria-pressed={isSel}

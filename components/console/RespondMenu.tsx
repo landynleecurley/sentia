@@ -2,6 +2,8 @@
 
 import { useEffect, useId, useRef, useState } from 'react';
 import { LuChevronDown, LuFileText, LuPlus, LuSparkles } from 'react-icons/lu';
+import { Sheet } from '@/components/console/Sheet';
+import { isPhone } from '@/lib/viewport';
 import { PLACEHOLDERS, type ReplyTemplate } from '@/lib/templates';
 
 // Escape and a click outside close a popover; Escape closes only the popover,
@@ -47,66 +49,80 @@ export function RespondMenu({
   onTemplate: (t: ReplyTemplate) => void;
   onNewTemplate: () => void;
 }) {
-  const [open, setOpen] = useState(false);
-  const ref = useDismiss(open, () => setOpen(false));
+  // A dropdown under the button, or a sheet on phones.
+  const [open, setOpen] = useState<'menu' | 'sheet' | null>(null);
+  const ref = useDismiss(open === 'menu', () => setOpen(null));
   const menuId = useId();
   const pick = (fn: () => void) => () => {
-    setOpen(false);
+    setOpen(null);
     fn();
   };
-  const item = 'flex w-full items-start gap-2.5 rounded-md px-2.5 py-2 text-left hover:bg-black/[0.04] focus-visible:bg-black/[0.04] focus-visible:outline-none';
+  const item = 'flex w-full items-start gap-2.5 rounded-md px-2.5 py-2 text-left max-sm:py-3 hover:bg-black/[0.04] focus-visible:bg-black/[0.04] focus-visible:outline-none';
+
+  const choices = (
+    <>
+      <button role="menuitem" onClick={pick(onAI)} className={item}>
+        <LuSparkles className="mt-0.5 h-4 w-4 shrink-0 text-brand" />
+        <span>
+          <span className="block text-sm font-semibold">Respond with AI</span>
+          <span className="block text-xs text-muted">A brand-voice draft grounded in similar feedback</span>
+        </span>
+      </button>
+      <div className="my-1.5 border-t" />
+      <p className="px-2.5 pb-1 pt-0.5 text-[11px] font-semibold uppercase tracking-wide text-muted">Saved templates</p>
+      <div className="sm:max-h-64 sm:overflow-y-auto">
+        {templates.map((t) => (
+          <button key={t.id} role="menuitem" onClick={pick(() => onTemplate(t))} className={item}>
+            <LuFileText className="mt-0.5 h-4 w-4 shrink-0 text-subtle" />
+            <span className="min-w-0">
+              <span className="flex items-center gap-1.5 text-sm font-medium">
+                {t.name}
+                {suggestedIds.has(t.id) && (
+                  <span className="rounded-full bg-brand-soft px-1.5 py-0.5 text-[10px] font-semibold text-brand">Suggested</span>
+                )}
+                {t.custom && <span className="text-[10px] font-medium text-muted">Yours</span>}
+              </span>
+              <span className="block truncate text-xs text-muted">{preview(t).replace(/\s+/g, ' ')}</span>
+            </span>
+          </button>
+        ))}
+      </div>
+      <div className="my-1.5 border-t" />
+      <button role="menuitem" onClick={pick(onNewTemplate)} className={item}>
+        <LuPlus className="mt-0.5 h-4 w-4 shrink-0 text-brand" />
+        <span className="text-sm font-medium text-brand">Create new template</span>
+      </button>
+    </>
+  );
 
   return (
-    <div ref={ref} className="relative">
+    <div ref={ref} className="relative max-sm:flex-1">
       <button
-        onClick={() => setOpen((o) => !o)}
+        onClick={() => setOpen((o) => (o ? null : isPhone() ? 'sheet' : 'menu'))}
         disabled={replied}
         aria-haspopup="menu"
-        aria-expanded={open}
-        aria-controls={open ? menuId : undefined}
-        className="inline-flex items-center gap-1.5 rounded-full bg-brand px-5 py-2 text-sm font-semibold text-white transition hover:brightness-110 disabled:opacity-50"
+        aria-expanded={open !== null}
+        aria-controls={open === 'menu' ? menuId : undefined}
+        className="inline-flex items-center justify-center gap-1.5 rounded-full bg-brand px-5 py-2 max-sm:min-h-11 max-sm:w-full text-sm font-semibold text-white transition hover:brightness-110 disabled:opacity-50"
       >
         {replied ? 'Replied' : 'Respond'}
         {!replied && <LuChevronDown className={`h-4 w-4 transition ${open ? 'rotate-180' : ''}`} />}
       </button>
-      {open && (
+      {open === 'menu' && (
         <div
           id={menuId}
           role="menu"
           className="absolute top-full z-30 mt-2 w-80 max-w-[calc(100vw-2rem)] rounded-xl border bg-card p-1.5 text-left shadow-xl max-md:left-1/2 max-md:-translate-x-1/2 md:left-0"
         >
-          <button role="menuitem" onClick={pick(onAI)} className={item}>
-            <LuSparkles className="mt-0.5 h-4 w-4 shrink-0 text-brand" />
-            <span>
-              <span className="block text-sm font-semibold">Respond with AI</span>
-              <span className="block text-xs text-muted">A brand-voice draft grounded in similar feedback</span>
-            </span>
-          </button>
-          <div className="my-1.5 border-t" />
-          <p className="px-2.5 pb-1 pt-0.5 text-[11px] font-semibold uppercase tracking-wide text-muted">Saved templates</p>
-          <div className="max-h-64 overflow-y-auto">
-            {templates.map((t) => (
-              <button key={t.id} role="menuitem" onClick={pick(() => onTemplate(t))} className={item}>
-                <LuFileText className="mt-0.5 h-4 w-4 shrink-0 text-subtle" />
-                <span className="min-w-0">
-                  <span className="flex items-center gap-1.5 text-sm font-medium">
-                    {t.name}
-                    {suggestedIds.has(t.id) && (
-                      <span className="rounded-full bg-brand-soft px-1.5 py-0.5 text-[10px] font-semibold text-brand">Suggested</span>
-                    )}
-                    {t.custom && <span className="text-[10px] font-medium text-muted">Yours</span>}
-                  </span>
-                  <span className="block truncate text-xs text-muted">{preview(t).replace(/\s+/g, ' ')}</span>
-                </span>
-              </button>
-            ))}
-          </div>
-          <div className="my-1.5 border-t" />
-          <button role="menuitem" onClick={pick(onNewTemplate)} className={item}>
-            <LuPlus className="mt-0.5 h-4 w-4 shrink-0 text-brand" />
-            <span className="text-sm font-medium text-brand">Create new template</span>
-          </button>
+          {choices}
         </div>
+      )}
+      {open === 'sheet' && (
+        <Sheet title="Respond" onClose={() => setOpen(null)}>
+          <div role="menu" className="p-2">
+            {choices}
+          </div>
+        </Sheet>
       )}
     </div>
   );

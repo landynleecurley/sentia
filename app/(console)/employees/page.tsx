@@ -24,7 +24,7 @@ export default function EmployeesPage() {
       />
 
       {/* Summary */}
-      <div className="mb-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="mb-4 grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4 max-sm:[&>*:first-child]:col-span-2 max-sm:[&>*:last-child]:col-span-2">
         <Card className="flex items-center justify-between p-5">
           <div>
             <p className="text-sm font-medium text-muted">Employee NPS</p>
@@ -44,7 +44,7 @@ export default function EmployeesPage() {
             <h3 className="font-semibold">By department</h3>
           </div>
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[560px] text-sm">
+            <table className="stack-table w-full text-sm sm:min-w-[560px]">
               <thead>
                 <tr className="border-b text-left text-xs text-muted">
                   <th className="px-4 py-3 font-medium">Department</th>
@@ -57,7 +57,7 @@ export default function EmployeesPage() {
               <tbody>
                 {departments.map((d) => (
                   <tr key={d.name} className="border-b last:border-0">
-                    <td className="px-4 py-3">
+                    <td className="st-title px-4 py-3">
                       <span className="font-medium">{d.name}</span>
                       {d.attention && (
                         <span className="mt-0.5 flex items-center gap-1 text-xs font-medium text-neg-ink">
@@ -65,8 +65,8 @@ export default function EmployeesPage() {
                         </span>
                       )}
                     </td>
-                    <td className="py-3 text-muted">{d.headcount}</td>
-                    <td className="py-3">
+                    <td data-label="Headcount" className="py-3 text-muted">{d.headcount}</td>
+                    <td data-label="eNPS" className="py-3">
                       <span
                         className={`rounded-md px-1.5 py-0.5 text-xs font-semibold ${
                           d.enps >= 20 ? 'bg-pos/10 text-pos-ink' : d.enps < 0 ? 'bg-neg/10 text-neg-ink' : 'bg-neu/10 text-neu-ink'
@@ -75,7 +75,7 @@ export default function EmployeesPage() {
                         {d.enps > 0 ? `+${d.enps}` : d.enps}
                       </span>
                     </td>
-                    <td className="py-3">
+                    <td data-label="Engagement" className="py-3">
                       <div className="flex items-center gap-2">
                         <div className="h-1.5 w-20 overflow-hidden rounded-full bg-line">
                           <div
@@ -86,7 +86,7 @@ export default function EmployeesPage() {
                         <span className="text-muted">{d.engagement}%</span>
                       </div>
                     </td>
-                    <td className="py-3 pr-4">
+                    <td data-label="Trend" className="py-3 pr-4">
                       <span
                         className={`inline-flex items-center gap-0.5 rounded-md px-1.5 py-0.5 text-xs font-semibold ${
                           d.trend >= 0 ? 'text-pos-ink' : d.trend <= -5 ? 'bg-neg/10 text-neg-ink' : 'text-neg-ink'
@@ -174,7 +174,7 @@ function Stat({
   label: string;
 }) {
   return (
-    <Card className="flex items-center gap-3 p-4">
+    <Card className="flex items-center gap-3 p-4 max-sm:flex-col max-sm:items-start max-sm:gap-2">
       <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-lg ${bg} ${tone}`}>
         <Icon className="h-5 w-5" />
       </span>
